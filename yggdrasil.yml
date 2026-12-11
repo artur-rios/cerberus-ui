@@ -18,13 +18,79 @@ checks:
     image: ghcr.io/cirruslabs/flutter:3.44.0@sha256:46691e311715845de03a3ba4753a475476936805b29431b1f00f1816981033f8
     run: ci/analyze-and-test.sh
     archive: "coverage/lcov.info"        # read, not gated: there is no coverage threshold
+    # The workflows actionlint reads, every Dart file (flutter analyze reads them all), the packages' manifests and the
+    # analyzer's configuration, the tests and what they load (the bundled fonts, the vectors, the drift schemas, the
+    # contract), and ci/. Not docs, the Markdown files, web/, the platform folders, packaging/, the Dockerfile and
+    # docker/, or renovate.json.
+    paths:
+      - "**/*.dart"
+      - "**/pubspec*"
+      - "**/analysis_options.yaml"
+      - "lib/**"
+      - "test/**"
+      - "tool/**"
+      - "integration_test/**"
+      - "packages/**"
+      - "assets/**"
+      - "api/**"
+      - "drift_schemas/**"
+      - ".github/**"
+      - "ci/**"
+      - "l10n.yaml"
+      - "build.yaml"
+      - "dart_test.yaml"
   generated-drift:                       # generated code matches its sources (check-generated.yml: drift)
     image: ghcr.io/cirruslabs/flutter:3.44.0@sha256:46691e311715845de03a3ba4753a475476936805b29431b1f00f1816981033f8
     run: ci/generated-drift.sh
+    # The generators' inputs and configuration (the contract and swagger_parser.yaml, every Dart file build_runner
+    # reads, build.yaml, the drift schemas, the localizations), their outputs (lib/, test/, packages/), their versions
+    # (the manifests and locks), dart format's configuration, and linux/, windows/ and android/, whose generated plugin
+    # registrants `flutter pub get` rewrites. The diff covers the whole tree, untracked files included, so the
+    # .gitignore files count too. Not docs, the Markdown files, .github/, packaging/, the Dockerfile and docker/.
+    paths:
+      - "**/*.dart"
+      - "**/pubspec*"
+      - "**/analysis_options.yaml"
+      - "**/.gitignore"
+      - ".gitattributes"
+      - "lib/**"
+      - "test/**"
+      - "tool/**"
+      - "web/**"
+      - "assets/**"
+      - "integration_test/**"
+      - "packages/**"
+      - "api/**"
+      - "swagger_parser.yaml"
+      - "build.yaml"
+      - "drift_schemas/**"
+      - "l10n.yaml"
+      - "linux/**"
+      - "windows/**"
+      - "android/**"
+      - "ci/**"
+      - ".metadata"
   web-bundle:                            # the web image builds (Dockerfile), and its bundle passes the bundle check (ci.yml: web-bundle)
     image: docker:29.9.3-cli@sha256:5a7af0dcb0e46c803efe9b45371dd21cb500e5b4453250394ac6f06d49b6e6f1
     run: ci/web-bundle.sh
     docker: true                         # the CI engine's socket: the image is built by it
+    # What the image is built from: the Dockerfile and .dockerignore, nginx's configuration, and what `flutter build
+    # web` and the bundle check read (lib/, web/, the bundled fonts, the API client package, the manifests and locks,
+    # the localizations, tool/check_web_bundle.sh), and ci/. Not test/, the generators' inputs, the platform folders,
+    # docs, .github/ or packaging/.
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker/**"
+      - "lib/**"
+      - "web/**"
+      - "assets/**"
+      - "packages/**"
+      - "tool/**"
+      - "**/pubspec*"
+      - "l10n.yaml"
+      - ".metadata"
+      - "ci/**"
 
 release:
   # build.yml's Linux jobs (gate, web, android, linux), on the release agent from the release's tag. There is no

@@ -28,10 +28,24 @@ case $(uname -m) in
 esac
 actionlint_dir=$(mktemp -d)
 trap 'rm -rf "$actionlint_dir"' EXIT
-curl --fail --silent --show-error --location --retry 3 -o "$actionlint_dir/actionlint.tar.gz" \
-  "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_${actionlint_arch}.tar.gz"
-echo "$actionlint_sha256  $actionlint_dir/actionlint.tar.gz" | sha256sum --check --strict -
-tar -xzf "$actionlint_dir/actionlint.tar.gz" --no-same-owner -C "$actionlint_dir" actionlint
+actionlint_release=actionlint_${ACTIONLINT_VERSION}_linux_${actionlint_arch}.tar.gz
+actionlint_url=https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$actionlint_release
+# With yggdrasil's download cache (YGG_DOWNLOAD_CACHE, its docs/setup.md "Package caches"), the release is kept there
+# under its own name and downloaded only when the cached copy is missing or is not the pinned one. Either way it is
+# checked against the pinned sha256 right before it is unpacked.
+if [ -n "${YGG_DOWNLOAD_CACHE:-}" ]; then
+  actionlint_tarball=$YGG_DOWNLOAD_CACHE/$actionlint_release
+  if ! echo "$actionlint_sha256  $actionlint_tarball" | sha256sum --check --strict --status - 2>/dev/null; then
+    mkdir -p "$YGG_DOWNLOAD_CACHE"
+    curl --fail --silent --show-error --location --retry 3 -o "$actionlint_tarball.part" "$actionlint_url"
+    mv "$actionlint_tarball.part" "$actionlint_tarball"
+  fi
+else
+  actionlint_tarball=$actionlint_dir/actionlint.tar.gz
+  curl --fail --silent --show-error --location --retry 3 -o "$actionlint_tarball" "$actionlint_url"
+fi
+echo "$actionlint_sha256  $actionlint_tarball" | sha256sum --check --strict -
+tar -xzf "$actionlint_tarball" --no-same-owner -C "$actionlint_dir" actionlint
 "$actionlint_dir/actionlint"
 
 # shellcheck source=ci/flutter-env.sh
@@ -49,9 +63,10 @@ dart run tool/check_boundaries.dart
 
 # The suite runs as four bundles side by side (tool/test_bundle_rules.dart says why): `flutter test` compiles one
 # entry point at a time whatever --concurrency says, so one entry point per test file spent most of the run compiling
-# and loading the files in a row. Each test still runs once, with coverage.
+# and loading the files in a row. Each test still runs once, with coverage. They run 4 at a time, or YGG_CPUS when
+# yggdrasil sets it (the processors the check may use; `flutter test` counts the host's, not the container's share).
 dart run tool/write_test_bundles.dart build/test-bundles 4
-flutter test --coverage --concurrency 4 build/test-bundles
+flutter test --coverage --concurrency "${YGG_CPUS:-4}" build/test-bundles
 
 # IR-06. After the tests, so any vectors it finds have also passed.
 dart run tool/check_protocol_gate.dart
