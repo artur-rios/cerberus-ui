@@ -64,6 +64,10 @@ flutter:
   uses-material-design: true
   generate: true
 
+  assets:
+    # Cerberus' mark from Bifrost's icon set (logos/cerberus/dist/flutter), with its 2.0x and 3.0x variants beside it.
+    - assets/brand/mark.png
+
   # Roboto is bundled rather than left to the web engine, which would otherwise
   # fetch it from fonts.gstatic.com on every load: the Cerberus API is the only
   # destination (FR-PV-04). Licensed under Apache 2.0, see the license file

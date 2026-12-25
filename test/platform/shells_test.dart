@@ -6,10 +6,14 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show SemanticsFlag;
 
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:cerberus_ui/app/theme.dart';
+import 'package:cerberus_ui/l10n/app_localizations.dart';
+import 'package:cerberus_ui/shared/widgets/brand.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Color;
+import 'package:material_ui/material_ui.dart';
 
 import '../support/icon_fingerprints.dart';
 
@@ -376,6 +380,58 @@ void main() {
         ),
         iconFingerprints['windows/runner/resources/app_icon.ico']!.sha256,
       );
+    });
+  });
+
+  group('The in-app mark', () {
+    test('Given the pubspec '
+        'When it is read '
+        'Then it declares the mark, whose 2.0x and 3.0x variants sit beside '
+        'it', () {
+      final pubspec = File('pubspec.yaml').readAsStringSync();
+
+      expect(pubspec, contains('    - assets/brand/mark.png'));
+      for (final (path, side) in [
+        ('assets/brand/mark.png', 32),
+        ('assets/brand/2.0x/mark.png', 64),
+        ('assets/brand/3.0x/mark.png', 96),
+      ]) {
+        final file = File(path);
+        expect(file.existsSync(), isTrue, reason: path);
+        expect(pngSize(file.readAsBytesSync()), (side, side), reason: path);
+      }
+    });
+
+    testWidgets('Given the brand '
+        'When it is drawn '
+        "Then Cerberus' mark stands at 32 px before the name, and only the "
+        'name is read out', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: lightTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: Center(child: CerberusBrand())),
+        ),
+      );
+
+      final mark = find.descendant(
+        of: find.byType(CerberusBrand),
+        matching: find.byKey(const Key('brand.mark')),
+      );
+      final name = find.byKey(const Key('brand.name'));
+      expect(mark, findsOneWidget);
+      expect(tester.widget<Image>(mark).image, cerberusMark);
+      expect(cerberusMark, const AssetImage('assets/brand/mark.png'));
+      expect(tester.widget<Image>(mark).excludeFromSemantics, isTrue);
+      expect(tester.getSize(mark), const Size.square(BifrostSpace.s32));
+      expect(tester.getRect(mark).right, lessThan(tester.getRect(name).left));
+      expect(tester.widget<Text>(name).data, 'Cerberus');
+      // The name is read out once; the mark adds no node of its own.
+      expect(find.bySemanticsLabel('Cerberus'), findsOneWidget);
+      expect(find.semantics.byFlag(SemanticsFlag.isImage), findsNothing);
+      semantics.dispose();
     });
   });
 }
