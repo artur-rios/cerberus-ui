@@ -16,6 +16,7 @@ import 'package:cerberus_ui/features/session/ui/challenge_screen.dart';
 import 'package:cerberus_ui/features/session/ui/sign_in_screen.dart';
 import 'package:cerberus_ui/shared/widgets/not_available_screen.dart';
 import 'package:cerberus_ui/shared/widgets/notice_card.dart';
+import 'package:cerberus_ui/shared/widgets/page_frame.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -587,6 +588,42 @@ void main() {
         expect(field().widget.focusNode.hasFocus, isTrue, reason: '$size');
         expect(_fieldText(tester, SignInScreen.passwordField), 'PASSWO');
         expect(_fieldText(tester, SignInScreen.emailField), _email);
+      }
+    });
+
+    testWidgets('Given sign-in scrolled down in a phone-wide window, its '
+        'three session notices shown and its keyboard open '
+        'When the window grows to a desktop and back '
+        'Then the page stays where it was scrolled', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await _postEveryNotice(tester, await _pump(tester));
+      // The frame's own scroll view, the first of the page's: the fields
+      // have theirs inside it.
+      ScrollPosition page() => tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(PageFrame),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position;
+      expect(page().pixels, 0);
+
+      await tester.dragFrom(const Offset(180, 200), const Offset(0, -250));
+      await tester.pumpAndSettle();
+      final scrolled = page().pixels;
+      expect(scrolled, greaterThan(0));
+
+      for (final size in const [Size(1440, 900), Size(360, 760)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+
+        // Still taller than the window, so nothing forced the page back.
+        expect(page().maxScrollExtent, greaterThan(scrolled), reason: '$size');
+        expect(page().pixels, scrolled, reason: '$size');
       }
     });
 
