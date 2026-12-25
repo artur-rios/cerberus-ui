@@ -32,7 +32,7 @@ void main() {
   group('The icon set', () {
     test('Given the icon set copied from Bifrost '
         'When each file is read '
-        "Then its length and SHA-256 are Bifrost's", () {
+        "Then its length and fingerprint are Bifrost's", () {
       expect(iconFingerprints.keys.toSet(), iconSources.keys.toSet());
       for (final MapEntry(key: path, value: pinned)
           in iconFingerprints.entries) {
@@ -40,7 +40,7 @@ void main() {
         expect(file.existsSync(), isTrue, reason: path);
         final bytes = file.readAsBytesSync();
         expect(bytes.length, pinned.length, reason: path);
-        expect(fingerprint(bytes), pinned.sha256, reason: path);
+        expect(fingerprint(bytes), pinned.fnv, reason: path);
       }
     });
 
@@ -320,7 +320,7 @@ void main() {
       );
       expect(
         fingerprint(File('web/icons/Icon-512.png').readAsBytesSync()),
-        iconFingerprints['web/icons/Icon-512.png']!.sha256,
+        iconFingerprints['web/icons/Icon-512.png']!.fnv,
       );
     });
 
@@ -378,7 +378,7 @@ void main() {
         fingerprint(
           File('windows/runner/resources/app_icon.ico').readAsBytesSync(),
         ),
-        iconFingerprints['windows/runner/resources/app_icon.ico']!.sha256,
+        iconFingerprints['windows/runner/resources/app_icon.ico']!.fnv,
       );
     });
   });

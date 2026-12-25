@@ -1,6 +1,9 @@
-/// Cerberus' icon set, pinned by length and SHA-256, so a test that needs
+/// Cerberus' icon set, pinned by length and fingerprint, so a test that needs
 /// nothing outside this repository can tell the logo from Flutter's
-/// placeholder (or from any other file put in its place).
+/// placeholder (or from any other file put in its place). The fingerprint is
+/// 64-bit FNV-1a, written out below: it tells files apart, it is no security
+/// check, and it keeps this file free of a cryptographic package, which only
+/// `lib/core/crypto` may import (CONTRIBUTING.md).
 ///
 /// Linux has no runner icon: its package installs `web/icons/Icon-512.png`
 /// as the application's icon (`packaging/linux/build_deb.sh`).
@@ -26,8 +29,6 @@ library;
 
 import 'dart:io';
 
-import 'package:crypto/crypto.dart' show sha256;
-
 void main(List<String> arguments) {
   final paths = arguments.where((a) => !a.startsWith('--')).toList();
   final dist = paths.isEmpty ? '../bifrost/logos/cerberus/dist' : paths.first;
@@ -49,15 +50,13 @@ void main(List<String> arguments) {
     ..writeln("const iconSetCommit = '$commit';")
     ..writeln()
     ..writeln(
-      "/// Each file's path here to the length and SHA-256 of Bifrost's.",
+      "/// Each file's path here to the length and fingerprint of Bifrost's.",
     )
-    ..writeln(
-      'const iconFingerprints = <String, ({int length, String sha256})>{',
-    );
+    ..writeln('const iconFingerprints = <String, ({int length, String fnv})>{');
   for (final MapEntry(key: path, value: source) in iconSources.entries) {
     final bytes = File('$dist/$source').readAsBytesSync();
     table.writeln(
-      "  '$path': (length: ${bytes.length}, sha256: '${fingerprint(bytes)}'),",
+      "  '$path': (length: ${bytes.length}, fnv: '${fingerprint(bytes)}'),",
     );
   }
   table.writeln('};');
@@ -121,8 +120,16 @@ final iconSources = <String, String>{
   'assets/brand/3.0x/mark.png': 'flutter/3.0x/mark.png',
 };
 
-/// The SHA-256 of [bytes], as 64 hex digits.
-String fingerprint(List<int> bytes) => sha256.convert(bytes).toString();
+/// 64-bit FNV-1a of [bytes], as 16 hex digits.
+String fingerprint(List<int> bytes) {
+  var hash = 0xcbf29ce484222325;
+  for (final byte in bytes) {
+    hash = (hash ^ byte) * 0x100000001b3;
+  }
+  String half(int value) =>
+      (value & 0xffffffff).toRadixString(16).padLeft(8, '0');
+  return '${half(hash >>> 32)}${half(hash)}';
+}
 
 /// The width and height a PNG's header (IHDR) declares.
 (int, int) pngSize(List<int> bytes) {
@@ -134,31 +141,31 @@ String fingerprint(List<int> bytes) => sha256.convert(bytes).toString();
   return (word(16), word(20));
 }
 
-/// The SHA-256 of the icons `flutter create` writes (Flutter 3.50.1's
+/// The fingerprints of the icons `flutter create` writes (Flutter 3.50.1's
 /// templates): none may remain in the application.
 const flutterPlaceholders = {
   // web/favicon.png
-  '7ab2525f4b86b65d3e4c70358a17e5a1aaf6f437f99cbcc046dad73d59bb9015',
+  'e6e1f4e735564d9c',
   // web/icons/Icon-192.png
-  '3dce99077602f70421c1c6b2a240bc9b83d64d86681d45f2154143310c980be3',
+  '91defd01fe5f1ed9',
   // web/icons/Icon-512.png
-  'baccb205ae45f0b421be1657259b4943ac40c95094ab877f3bcbe12cd544dcbe',
+  '68c772d4d3c240b7',
   // web/icons/Icon-maskable-192.png
-  'd2c842e22a9f4ec9d996b23373a905c88d9a203b220c5c151885ad621f974b5c',
+  '5a529e59b2fd3a9c',
   // web/icons/Icon-maskable-512.png
-  '6aee06cdcab6b2aef74b1734c4778f4421d2da100b0ff9e52b21b55240202929',
+  'a7ac5889059ea64b',
   // android mipmap-mdpi/ic_launcher.png
-  'c7c0c0189145e4e32a401c61c9bdc615754b0264e7afae24e834bb81049eaf81',
+  'cc80822407dd8469',
   // android mipmap-hdpi/ic_launcher.png
-  '6a7c8f0d703e3682108f9662f813302236240d3f8f638bb391e32bfb96055fef',
+  '8c1ddfe1f8e95521',
   // android mipmap-xhdpi/ic_launcher.png
-  'e14aa40904929bf313fded22cf7e7ffcbf1d1aac4263b5ef1be8bfce650397aa',
+  'b50bf20408c675bb',
   // android mipmap-xxhdpi/ic_launcher.png
-  '4d470bf22d5c17d84edc5f82516d1ba8a1c09559cd761cefb792f86d9f52b540',
+  '54e861a18f6f9c34',
   // android mipmap-xxxhdpi/ic_launcher.png
-  '3c34e1f298d0c9ea3455d46db6b7759c8211a49e9ec6e44b635fc5c87dfb4180',
+  '25b98cf0ac669cff',
   // windows/runner/resources/app_icon.ico
-  'c098d3fc85cacff98b8e69811b48e9f0d852fcee278132d794411d978869cbf8',
+  'c96fb0dc2f79b3f5',
 };
 
 // BEGIN TABLE
@@ -166,127 +173,91 @@ const flutterPlaceholders = {
 /// generated from.
 const iconSetCommit = 'b0e2f4d356234330569651a3c23394da49313915';
 
-/// Each file's path here to the length and SHA-256 of Bifrost's.
-const iconFingerprints = <String, ({int length, String sha256})>{
-  'web/favicon.svg': (
-    length: 481,
-    sha256: 'c63b351509ab92a9a8ec2393d8ff86c3c6a752239960528750e5fa46e6a73c20',
-  ),
-  'web/favicon.png': (
-    length: 835,
-    sha256: '29fa780915165905e49310271047670f44cb0ccca7b8995cb87657326efd06ca',
-  ),
-  'web/favicon-16.png': (
-    length: 461,
-    sha256: '4c95deec0e5898f92e91cf55a95eb45e7a8baf1b9ae58cb11d84785dfb045698',
-  ),
-  'web/favicon-48.png': (
-    length: 1138,
-    sha256: '839cf13ecf2f4ad6c462871bde3e6ddb4cb96f95f2ece1c792b9c1386950e908',
-  ),
-  'web/apple-touch-icon.png': (
-    length: 2896,
-    sha256: '2c35d51709ee86332f7ee3a25daf955aec2042794fc738bc4628da8544f47ddb',
-  ),
-  'web/icons/Icon-192.png': (
-    length: 4251,
-    sha256: '377e7b256919ff15a547d5be9844220cbff87fa6494f2a59fae14df70a1a1e0a',
-  ),
-  'web/icons/Icon-512.png': (
-    length: 11581,
-    sha256: '8ec8a22e5beeaf393e4d4b2715e6b797b1864cb5290cc4837d12612593310476',
-  ),
-  'web/icons/Icon-maskable-192.png': (
-    length: 2698,
-    sha256: 'a2ce87deb7d243f72f5edb6521605337127d042ff434d14d3f2644d12823cea9',
-  ),
-  'web/icons/Icon-maskable-512.png': (
-    length: 7671,
-    sha256: 'a33436b2b6c06009b97ac46961fc0170bed0cf860f44fe374d4dc0f96291207c',
-  ),
+/// Each file's path here to the length and fingerprint of Bifrost's.
+const iconFingerprints = <String, ({int length, String fnv})>{
+  'web/favicon.svg': (length: 481, fnv: '632c0415d10d2b2f'),
+  'web/favicon.png': (length: 835, fnv: '0e0d858ac8013b9c'),
+  'web/favicon-16.png': (length: 461, fnv: '04a905c18d04db4c'),
+  'web/favicon-48.png': (length: 1138, fnv: '1e753647c440a949'),
+  'web/apple-touch-icon.png': (length: 2896, fnv: 'cae57a9719c3457d'),
+  'web/icons/Icon-192.png': (length: 4251, fnv: '236f60dc4a7366da'),
+  'web/icons/Icon-512.png': (length: 11581, fnv: '1843410be1da1a96'),
+  'web/icons/Icon-maskable-192.png': (length: 2698, fnv: '073eca45041696ba'),
+  'web/icons/Icon-maskable-512.png': (length: 7671, fnv: '8f717c33b2711bbf'),
   'android/app/src/main/res/mipmap-mdpi/ic_launcher.png': (
     length: 1138,
-    sha256: '839cf13ecf2f4ad6c462871bde3e6ddb4cb96f95f2ece1c792b9c1386950e908',
+    fnv: '1e753647c440a949',
   ),
   'android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png': (
     length: 1423,
-    sha256: 'c36f450ca35a196e0392500aed6be35517122348e83b4380fbbeb2b820b5cd5b',
+    fnv: '5f1a6152a955d2f0',
   ),
   'android/app/src/main/res/mipmap-mdpi/ic_launcher_monochrome.png': (
     length: 1276,
-    sha256: 'ee855a4ef61de99e6a784899b6815a73de13513a4fff0048a442554be79ee2f3',
+    fnv: '6d5f499273503de2',
   ),
   'android/app/src/main/res/mipmap-hdpi/ic_launcher.png': (
     length: 1702,
-    sha256: 'edba7aa990536d748f64e25bb2c65091e0c24de6043d50cc26566a779f99cc96',
+    fnv: 'd5b9fb3cdbee9580',
   ),
   'android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png': (
     length: 1947,
-    sha256: '647ad0977e90852ef3fe4243ef3be916cd606a75aec44e631244e1b81ad3bd30',
+    fnv: 'dbcac4031711ee06',
   ),
   'android/app/src/main/res/mipmap-hdpi/ic_launcher_monochrome.png': (
     length: 1809,
-    sha256: 'b8a96a65ac42b2bcb9e5386b499751c13937106b72519d056bde81d6111c77b7',
+    fnv: 'ed250f69bd9cbd37',
   ),
   'android/app/src/main/res/mipmap-xhdpi/ic_launcher.png': (
     length: 2183,
-    sha256: '35d2c14e024bacd546f106fc4943a2b6e233ff7c6e3759a6ec787d2c081d1525',
+    fnv: 'bccacb18398a6f14',
   ),
   'android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png': (
     length: 2919,
-    sha256: '84f909ea10502b73c58a9260657a17fe213a0854fc69c16fbcead1a26ada6105',
+    fnv: 'cfdc1879c6a259c3',
   ),
   'android/app/src/main/res/mipmap-xhdpi/ic_launcher_monochrome.png': (
     length: 2734,
-    sha256: 'd333249dd48266cde3edda424f25039caf7384e495ca4e8ea64e90123920933d',
+    fnv: 'f530ba822636210e',
   ),
   'android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png': (
     length: 3335,
-    sha256: 'c5b20be89b788dc88267779df00bf80e7d31def5e0e59616fd43dc494f262679',
+    fnv: '362d9ea93d1023cb',
   ),
   'android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png': (
     length: 4435,
-    sha256: '4861ef5bdcfc6876eea4acf8803cae5ebcf95e37e019ece898588b68a054ab0e',
+    fnv: 'e9d3c76d1c30faa7',
   ),
   'android/app/src/main/res/mipmap-xxhdpi/ic_launcher_monochrome.png': (
     length: 4165,
-    sha256: 'db3547c0d84068032905a9dcb3337f7428987cf82b3fe7bb3e0ca6e8a60aa575',
+    fnv: '1bbbdeaebf4e3908',
   ),
   'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png': (
     length: 4251,
-    sha256: '377e7b256919ff15a547d5be9844220cbff87fa6494f2a59fae14df70a1a1e0a',
+    fnv: '236f60dc4a7366da',
   ),
   'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png': (
     length: 5887,
-    sha256: 'c4c8eddb36e9e88e93d80b0cd026aa74120a7c7dcd553762c428de3ad70ab708',
+    fnv: '8b1de90f009f1b86',
   ),
   'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png': (
     length: 5836,
-    sha256: 'a2a0f12591b9d54659584001ecdb7da712f8e35a9202b440d03b7ae5e002b164',
+    fnv: '205dcf1fc974681e',
   ),
   'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml': (
     length: 334,
-    sha256: 'cee3ff6c73e61072d4f99f71d5311df6de2540630951b0f9fbd4fc4bb010f62f',
+    fnv: '49a390e239477124',
   ),
   'android/app/src/main/res/values/ic_launcher_background.xml': (
     length: 121,
-    sha256: 'bdc156c64b290182553e5a506bacce00962633865d6902fde9ddd4491e22bc43',
+    fnv: '932682426d9d5522',
   ),
   'windows/runner/resources/app_icon.ico': (
     length: 48622,
-    sha256: '5ac2d19f4728083966bc2a7c106cb475e4c4683c84435ae5547f49f9bf2244d9',
+    fnv: '7ee653cbd88046fd',
   ),
-  'assets/brand/mark.png': (
-    length: 835,
-    sha256: '29fa780915165905e49310271047670f44cb0ccca7b8995cb87657326efd06ca',
-  ),
-  'assets/brand/2.0x/mark.png': (
-    length: 1439,
-    sha256: 'd989de84cac06cffc7466ab3e6dd2a06f4e8a0dc3629bb4809d9c6f87d509378',
-  ),
-  'assets/brand/3.0x/mark.png': (
-    length: 2183,
-    sha256: '35d2c14e024bacd546f106fc4943a2b6e233ff7c6e3759a6ec787d2c081d1525',
-  ),
+  'assets/brand/mark.png': (length: 835, fnv: '0e0d858ac8013b9c'),
+  'assets/brand/2.0x/mark.png': (length: 1439, fnv: '28349a492c62839a'),
+  'assets/brand/3.0x/mark.png': (length: 2183, fnv: 'bccacb18398a6f14'),
 };
 // END TABLE
