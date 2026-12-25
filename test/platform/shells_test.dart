@@ -48,7 +48,16 @@ void main() {
         'When each icon file is compared with its source '
         'Then the bytes are equal', () {
       final dist = Directory('../bifrost/logos/cerberus/dist');
-      if (!dist.existsSync()) return;
+      if (!dist.existsSync()) {
+        // Said, not passed in silence: this compared nothing. The pinned
+        // fingerprints above are the guarantee wherever Bifrost is absent,
+        // as on CI.
+        markTestSkipped(
+          'No Bifrost icon set at ${dist.path}: the icons were checked by '
+          'their pinned fingerprints only',
+        );
+        return;
+      }
 
       for (final MapEntry(key: path, value: source) in iconSources.entries) {
         final original = File('${dist.path}/$source');
