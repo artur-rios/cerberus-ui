@@ -14,6 +14,7 @@ import 'package:cerberus_ui/shared/widgets/not_available_screen.dart';
 import 'package:cerberus_ui/shared/widgets/notice_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fake_session_repository.dart';
 import '../../../support/notice.dart';
@@ -172,7 +173,39 @@ void main() {
     });
   });
 
-  group('The notices of StartingScreen', () {
+  group('The look of StartingScreen', () {
+    testWidgets('Given a stored session being verified '
+        'When the page is drawn '
+        "Then Bifrost's loading state shows the progress and its words", (
+      tester,
+    ) async {
+      final repository = FakeSessionRepository()
+        ..pendingVerification = Completer();
+      await _start(tester, repository, settle: false);
+
+      final progress = find.byKey(StartingScreen.progress);
+      expect(tester.widget(progress), isA<BifrostLoadingState>());
+      expect(
+        find.descendant(
+          of: progress,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: progress,
+          matching: find.text('Checking your session…'),
+        ),
+        findsOneWidget,
+      );
+
+      repository.pendingVerification!.complete(
+        const Success(SessionVerification.protectionFound),
+      );
+      await tester.pumpAndSettle();
+    });
+
     for (final (name, failure) in <(String, Failure<SessionVerification>)>[
       (
         'an unreachable instance',

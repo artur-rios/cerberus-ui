@@ -25,7 +25,6 @@ class StartingScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final state = ref.watch(sessionRestoreProvider);
 
     return Scaffold(
@@ -36,17 +35,9 @@ class StartingScreen extends ConsumerWidget {
             failed: failed,
             onRetry: ref.read(sessionRestoreProvider.notifier).retry,
           ),
-          _ => Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(key: StartingScreen.progress),
-              const SizedBox(height: BifrostSpace.s16),
-              Text(
-                l10n.startingVerifying,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge,
-              ),
-            ],
+          _ => BifrostLoadingState(
+            key: StartingScreen.progress,
+            label: l10n.startingVerifying,
           ),
         },
       ),
