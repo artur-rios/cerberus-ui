@@ -254,6 +254,7 @@ class _IntervalSetting extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final muted = BifrostColors.of(context).muted;
     // A value restored from an earlier run is shown even when it is not one
     // of the choices offered here, rather than being misreported as another.
     final offered = [...choices, if (!choices.contains(current)) current];
@@ -263,10 +264,14 @@ class _IntervalSetting extends StatelessWidget {
       children: [
         Text(label, style: theme.textTheme.titleMedium),
         const SizedBox(height: BifrostSpace.s4),
-        Text(help, style: theme.textTheme.bodyMedium),
+        // What the choice does, under its label as a subtitle is.
+        Text(help, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
         const SizedBox(height: BifrostSpace.s8),
+        // As wide as the column, the theme choice above it included, so the
+        // controls line up as the fields of a form do.
         DropdownButton<PreferenceInterval>(
           key: selectorKey,
+          isExpanded: true,
           value: current,
           items: [
             for (final interval in offered)
@@ -282,10 +287,11 @@ class _IntervalSetting extends StatelessWidget {
         ),
         if (waitsForProtocol) ...[
           const SizedBox(height: BifrostSpace.s4),
+          // Under the control, as a field's helper text is.
           Text(
             l10n.settingsWaitsForProtocol,
             key: ValueKey('${SettingsScreen.waitsForProtocolNotice}.$label'),
-            style: theme.textTheme.bodySmall,
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
         ],
       ],

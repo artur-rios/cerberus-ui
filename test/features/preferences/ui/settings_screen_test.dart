@@ -522,6 +522,125 @@ void main() {
     }
   });
 
+  group('The look of SettingsScreen', () {
+    testWidgets('Given a phone '
+        'When settings is drawn '
+        'Then each segment and each interval control is at least 48 px '
+        'high', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _onSettings(tester);
+
+      for (final mode in ThemeMode.values) {
+        expectTouchHigh(
+          tester,
+          find.ancestor(
+            of: find.byKey(SettingsScreen.themeSegment(mode)),
+            matching: find.byType(TextButton),
+          ),
+        );
+      }
+      for (final selector in [
+        SettingsScreen.autoLockSelector,
+        SettingsScreen.clipboardSelector,
+      ]) {
+        // What answers a tap: the selector's ink well.
+        expectTouchHigh(
+          tester,
+          find
+              .descendant(
+                of: find.byKey(selector),
+                matching: find.byType(InkWell),
+              )
+              .first,
+        );
+      }
+    });
+
+    testWidgets('Given a phone '
+        'When settings is drawn '
+        'Then the theme choice fills the row', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _onSettings(tester);
+
+      final choice = tester.getRect(find.byKey(SettingsScreen.themeSelector));
+      final row = tester.getRect(
+        find
+            .ancestor(
+              of: find.byKey(SettingsScreen.themeSelector),
+              matching: find.byType(Column),
+            )
+            .first,
+      );
+      expect(choice.left, row.left);
+      expect(choice.right, row.right);
+      // Each choice the same width, the labels inside their segments.
+      final widths = [
+        for (final mode in ThemeMode.values)
+          tester
+              .getSize(
+                find.ancestor(
+                  of: find.byKey(SettingsScreen.themeSegment(mode)),
+                  matching: find.byType(TextButton),
+                ),
+              )
+              .width,
+      ];
+      expect(widths.toSet(), hasLength(1), reason: '$widths');
+    });
+
+    for (final window in const [Size(360, 760), Size(1440, 900)]) {
+      testWidgets('Given a ${window.width.round()} px window '
+          'When settings is drawn '
+          'Then each interval control is as wide as the theme choice', (
+        tester,
+      ) async {
+        useWindow(tester, window);
+        await _onSettings(tester);
+
+        final choice = tester.getRect(find.byKey(SettingsScreen.themeSelector));
+        for (final selector in [
+          SettingsScreen.autoLockSelector,
+          SettingsScreen.clipboardSelector,
+        ]) {
+          final control = tester.getRect(find.byKey(selector));
+          expect(control.left, choice.left, reason: '$selector');
+          expect(control.right, choice.right, reason: '$selector');
+        }
+      });
+    }
+
+    testWidgets('Given settings '
+        'When they are drawn '
+        'Then what each interval does reads muted under its label, and the '
+        "note on the protocol in a field's helper style", (tester) async {
+      await _onSettings(tester);
+
+      final context = tester.element(find.byType(SettingsScreen));
+      final muted = BifrostColors.of(context).muted;
+      final small = Theme.of(context).textTheme.bodySmall!;
+      TextStyle style(Finder text) => tester
+          .widget<RichText>(
+            find.descendant(of: text, matching: find.byType(RichText)),
+          )
+          .text
+          .style!;
+
+      for (final help in [
+        _l10n.settingsAutoLockHelp,
+        _l10n.settingsClipboardHelp,
+      ]) {
+        expect(style(find.text(help)).color, muted, reason: help);
+      }
+      for (final note in tester.widgetList<Text>(
+        find.text(_l10n.settingsWaitsForProtocol),
+      )) {
+        final drawn = style(find.byWidget(note));
+        expect(drawn.color, muted);
+        expect(drawn.fontSize, small.fontSize);
+      }
+    });
+  });
+
   group('describeInterval', () {
     test('Given intervals in seconds, minutes and hours, and never '
         'When each is described '
