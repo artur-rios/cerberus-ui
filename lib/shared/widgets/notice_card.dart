@@ -19,7 +19,7 @@ import 'package:material_ui/material_ui.dart';
 /// no container pair, and no notice is neutral, so there is no constructor
 /// for those. [icon] replaces the tone's icon.
 ///
-/// Where its actions go, a notice says:
+/// Where its actions go, a notice says, in one of these ways only:
 /// - a single [action] sits at the row's end, beside the words and centred
 ///   on them, so that a notice of one line and a link is no taller than the
 ///   link's tap target and an even margin above and below;
@@ -36,7 +36,8 @@ class NoticeCard extends StatelessWidget {
     this.action,
     this.footer,
     super.key,
-  }) : tone = BifrostTone.error;
+  }) : assert(action == null || footer == null, _actionOrFooter),
+       tone = BifrostTone.error;
 
   /// A notice that informs.
   const NoticeCard.info({
@@ -45,7 +46,8 @@ class NoticeCard extends StatelessWidget {
     this.action,
     this.footer,
     super.key,
-  }) : tone = BifrostTone.info;
+  }) : assert(action == null || footer == null, _actionOrFooter),
+       tone = BifrostTone.info;
 
   /// [BifrostTone.error] or [BifrostTone.info].
   final BifrostTone tone;
@@ -59,6 +61,12 @@ class NoticeCard extends StatelessWidget {
 
   /// The notice's buttons, under the words, across the whole inner width.
   final Widget? footer;
+
+  /// Why a notice takes an [action] or a [footer], not both: each sets the
+  /// card's margins its own way.
+  static const _actionOrFooter =
+      'A notice takes an action or a footer, not both: the action halves '
+      "the card's padding above and below, which the footer does not.";
 
   /// The icon's size, a step of the spacing scale.
   static const _mark = BifrostSpace.s20;

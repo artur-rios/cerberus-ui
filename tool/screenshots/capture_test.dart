@@ -6,9 +6,11 @@
 // The files are written to `build/screenshots/<SHOTS>/` (see `capture`). A
 // screen laid out wider than its window is drawn as it overflows and listed in
 // `overflows.txt`; anything else a capture throws is listed in
-// `exceptions.txt` and fails its test (see `screenshot_support.dart`). It
-// lives outside `test/` on purpose: neither `tool/write_test_bundles.dart` nor
-// the normal run picks it up, and it asserts nothing about the look.
+// `exceptions.txt` and fails its test (see `screenshot_support.dart`), as
+// does a fact of the layout a screen's `check` finds untrue. It lives outside
+// `test/` on purpose: neither `tool/write_test_bundles.dart` nor the normal
+// run picks it up, and it asserts nothing about the look but those facts,
+// which only its real fonts show.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,6 +84,8 @@ void _shoot(Screen screen, ThemeMode mode, Brightness brightness, Size size) {
       // further down the screen once the shot is taken.
       final missing = missingExpectations(screen);
       await capture(tester, screen.name, brightness);
+      // Before anything scrolls the screen below.
+      faults.addAll(screen.check?.call(tester, size) ?? const <String>[]);
       for (final text in await stillMissing(tester, missing)) {
         faults.add('Expected the screen to show "$text", and it does not.');
       }

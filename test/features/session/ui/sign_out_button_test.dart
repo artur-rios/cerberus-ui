@@ -360,25 +360,30 @@ void main() {
         });
       }
 
-      testWidgets('Given the loss question in a $width px window '
-          'When it is left without choosing '
-          'Then nothing is removed', (tester) async {
-        useWindow(tester, window);
-        final store = FakeDeviceVaultRepository(pendingEdits: 2);
-        final container = await _signedIn(tester, store: store);
-        await _tapSignOut(tester);
-        await tester.tap(find.byKey(SignOutButton.removeButton));
-        await tester.pumpAndSettle();
-        _expectQuestionFor(tester, SignOutButton.lossDialog, window);
+      for (final (way, leave) in [
+        ('the barrier', _tapBarrier),
+        ('the back button', _goBack),
+      ]) {
+        testWidgets('Given the loss question in a $width px window '
+            'When it is left without choosing, by $way '
+            'Then nothing is removed', (tester) async {
+          useWindow(tester, window);
+          final store = FakeDeviceVaultRepository(pendingEdits: 2);
+          final container = await _signedIn(tester, store: store);
+          await _tapSignOut(tester);
+          await tester.tap(find.byKey(SignOutButton.removeButton));
+          await tester.pumpAndSettle();
+          _expectQuestionFor(tester, SignOutButton.lossDialog, window);
 
-        await _tapBarrier(tester);
+          await leave(tester);
 
-        // Leaving it is declining it, as before: signed out, vault kept.
-        expect(find.byKey(SignOutButton.lossDialog), findsNothing);
-        expect(_location(container), Routes.signIn);
-        expect(store.removals, 0);
-        expect(store.pendingEdits, 2);
-      });
+          // Leaving it is declining it, as before: signed out, vault kept.
+          expect(find.byKey(SignOutButton.lossDialog), findsNothing);
+          expect(_location(container), Routes.signIn);
+          expect(store.removals, 0);
+          expect(store.pendingEdits, 2);
+        });
+      }
     }
 
     testWidgets('Given the storage question on a phone '

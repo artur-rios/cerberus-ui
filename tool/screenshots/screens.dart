@@ -52,6 +52,7 @@ class Screen {
     this.act,
     this.settles = true,
     required this.expects,
+    this.check,
   });
 
   /// The capture's name, as the file names it.
@@ -71,6 +72,13 @@ class Screen {
   /// screen and its [act] are done, and a capture without one fails, so a
   /// wrong state is never drawn as if it were the screen.
   final List<String> expects;
+
+  /// Facts of the layout that only the real fonts show, so that no widget
+  /// test under `test/` can assert them (its font is about twice as wide as
+  /// Geist). Given the window the screen was drawn in, it returns each fact
+  /// that does not hold, in a sentence; it is asked once the shot is taken,
+  /// and any answer fails the capture.
+  final List<String> Function(WidgetTester tester, Size window)? check;
 }
 
 const _email = 'owner@example.com';
@@ -224,6 +232,7 @@ final List<Screen> screens = <Screen>[
       "couldn't delete the session token",
       "couldn't be removed",
     ],
+    check: _signInAboveTheFold,
   ),
   // No answer from the instance: a lost connection, with its retry.
   Screen(
@@ -255,6 +264,7 @@ final List<Screen> screens = <Screen>[
     ),
     act: _signIn,
     expects: const ["This session can't be kept"],
+    check: _notKeptButtonsShareARow,
   ),
   Screen(
     'challenge',
@@ -351,6 +361,37 @@ final List<Screen> screens = <Screen>[
     expects: const ['Never lock automatically?'],
   ),
 ];
+
+/// The phone's width, the one window the checks below are about.
+const double _phoneWidth = 360;
+
+/// On a phone, with the three session notices showing, the Sign in button
+/// ends above the window's bottom edge: the notices do not push it out of
+/// sight.
+List<String> _signInAboveTheFold(WidgetTester tester, Size window) {
+  if (window.width != _phoneWidth) return const [];
+  final button = tester.getRect(find.byKey(SignInScreen.submitButton));
+  return [
+    if (button.bottom > window.height)
+      'With the three session notices showing, the Sign in button ends at '
+          '${button.bottom} px, below the bottom edge of the '
+          '${window.width.round()} x ${window.height.round()} window.',
+  ];
+}
+
+/// On a phone, the two buttons of the session-not-kept notice, Cancel and
+/// "Continue for now", share one row.
+List<String> _notKeptButtonsShareARow(WidgetTester tester, Size window) {
+  if (window.width != _phoneWidth) return const [];
+  final cancel = tester.getRect(find.byKey(SignInScreen.discardButton));
+  final keep = tester.getRect(find.byKey(SignInScreen.continueButton));
+  return [
+    if ((cancel.center.dy - keep.center.dy).abs() > 1)
+      'The session-not-kept notice\'s buttons are on two rows in the '
+          '${window.width.round()} px window: Cancel is centred at '
+          '${cancel.center.dy} px, "Continue for now" at ${keep.center.dy} px.',
+  ];
+}
 
 Future<void> _tap(WidgetTester tester, Finder target) async {
   await tester.ensureVisible(target);

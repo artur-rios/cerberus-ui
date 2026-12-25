@@ -191,5 +191,30 @@ void main() {
       expect(footer.top, greaterThan(words.bottom));
       expect(card.bottom - footer.bottom, BifrostSpace.s16);
     });
+
+    for (final (name, make) in <(String, NoticeCard Function())>[
+      (
+        'an error',
+        () => NoticeCard.error(
+          action: const SizedBox(),
+          footer: const SizedBox(),
+          child: const Text('Refused'),
+        ),
+      ),
+      (
+        'an informational',
+        () => NoticeCard.info(
+          action: const SizedBox(),
+          footer: const SizedBox(),
+          child: const Text('Not kept'),
+        ),
+      ),
+    ]) {
+      test('Given $name notice with both an action and a footer '
+          'When it is made '
+          'Then it is refused', () {
+        expect(make, throwsAssertionError);
+      });
+    }
   });
 }
