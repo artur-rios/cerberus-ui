@@ -320,6 +320,44 @@ void main() {
       );
     });
 
+    test('Given the Linux runner '
+        'When it is read '
+        'Then the window is named Cerberus and the identity stays', () {
+      final cmake = File('linux/CMakeLists.txt').readAsStringSync();
+      final runner = File('linux/runner/my_application.cc').readAsStringSync();
+
+      expect(
+        runner,
+        contains('gtk_header_bar_set_title(header_bar, "Cerberus")'),
+      );
+      expect(runner, contains('gtk_window_set_title(window, "Cerberus")'));
+      expect(runner, isNot(contains('"cerberus_ui"')));
+      expect(cmake, contains('set(BINARY_NAME "cerberus_ui")'));
+      expect(
+        cmake,
+        contains('set(APPLICATION_ID "com.arturrios.cerberus_ui")'),
+      );
+    });
+
+    test('Given the Windows runner '
+        'When it is read '
+        'Then the window and its visible strings say Cerberus, and the '
+        "executable's names stay", () {
+      final main = File('windows/runner/main.cpp').readAsStringSync();
+      final resources = File('windows/runner/Runner.rc').readAsStringSync();
+      final cmake = File('windows/CMakeLists.txt').readAsStringSync();
+
+      expect(main, contains('window.Create(L"Cerberus", origin, size)'));
+      expect(resources, contains('VALUE "FileDescription", "Cerberus" "\\0"'));
+      expect(resources, contains('VALUE "ProductName", "Cerberus" "\\0"'));
+      expect(resources, contains('VALUE "InternalName", "cerberus_ui" "\\0"'));
+      expect(
+        resources,
+        contains('VALUE "OriginalFilename", "cerberus_ui.exe" "\\0"'),
+      );
+      expect(cmake, contains('set(BINARY_NAME "cerberus_ui")'));
+    });
+
     test('Given the Windows runner '
         'When its resources are read '
         'Then the application icon is the file Bifrost rendered', () {
