@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:cerberus_ui/app/router.dart';
 import 'package:cerberus_ui/app/routes.dart';
 import 'package:cerberus_ui/core/config/preferences.dart';
@@ -8,11 +9,13 @@ import 'package:cerberus_ui/features/preferences/ui/settings_button.dart';
 import 'package:cerberus_ui/features/preferences/ui/settings_screen.dart';
 import 'package:cerberus_ui/features/session/ui/sign_out_button.dart';
 import 'package:cerberus_ui/l10n/app_localizations_en.dart';
+import 'package:cerberus_ui/shared/widgets/notice_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/notice.dart';
 import '../../../support/pump_app.dart';
 import '../../../support/recording_stores.dart';
 import '../../../support/window.dart';
@@ -405,6 +408,56 @@ void main() {
       ]) {
         expectTouchHigh(tester, control);
       }
+    });
+  });
+
+  group('The notices of SettingsScreen', () {
+    testWidgets('Given the web '
+        'When the notice shows '
+        'Then it has an icon beside its words', (tester) async {
+      await _onSettings(tester, isWeb: true);
+
+      expect(
+        tester.widget(
+          find.descendant(
+            of: find.byKey(SettingsScreen.webNotice),
+            matching: find.byType(NoticeCard),
+          ),
+        ),
+        isA<NoticeCard>(),
+      );
+      expectNotice(
+        tester,
+        find.text(_l10n.settingsWebNotice),
+        BifrostTone.info.icon,
+        live: false,
+      );
+    });
+
+    testWidgets('Given preference storage that cannot be written '
+        'When the notice shows '
+        'Then it has an icon beside its words', (tester) async {
+      await _onSettings(
+        tester,
+        preferences: RecordingPreferencesStore()
+          ..writeFailure = Exception('unwritable'),
+      );
+      await tester.tap(find.byKey(SettingsScreen.themeSegment(ThemeMode.dark)));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(SettingsScreen.notKeptNotice),
+          matching: find.byType(NoticeCard),
+        ),
+        findsOneWidget,
+      );
+      expectNotice(
+        tester,
+        find.text(_l10n.settingsNotKept),
+        BifrostTone.warning.icon,
+        live: false,
+      );
     });
   });
 

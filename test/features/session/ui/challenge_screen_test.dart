@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:cerberus_ui/app/router.dart';
 import 'package:cerberus_ui/app/routes.dart';
 import 'package:cerberus_ui/core/network/http_client.dart';
@@ -12,6 +13,7 @@ import 'package:cerberus_ui/features/session/data/session_repository.dart';
 import 'package:cerberus_ui/features/session/ui/challenge_screen.dart';
 import 'package:cerberus_ui/features/session/ui/sign_in_screen.dart';
 import 'package:cerberus_ui/shared/widgets/not_available_screen.dart';
+import 'package:cerberus_ui/shared/widgets/notice_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +21,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../support/auth_payloads.dart';
 import '../../../support/fake_session_repository.dart';
 import '../../../support/leak_recorder.dart';
+import '../../../support/notice.dart';
 import '../../../support/pump_app.dart';
+import '../../../support/recording_stores.dart';
 import '../../../support/stub_http_adapter.dart';
 import '../../../support/window.dart';
 
@@ -514,6 +518,60 @@ void main() {
       await _enterAndSubmit(tester);
 
       expectTouchHigh(tester, find.byKey(ChallengeScreen.retryButton));
+    });
+  });
+
+  group('The notices of ChallengeScreen', () {
+    for (final (name, answer, action) in [
+      (
+        'a refused code',
+        challengeRefused(),
+        ChallengeScreen.repeatSignInButton,
+      ),
+      ('a lost connection', null, ChallengeScreen.retryButton),
+    ]) {
+      testWidgets('Given $name '
+          'When the notice shows '
+          'Then it has an icon and is still a live region, its action inside', (
+        tester,
+      ) async {
+        final adapter = StubHttpAdapter();
+        if (answer != null) adapter.on('POST', challengePath, answer);
+        await _pump(tester, adapter: adapter);
+        await _enterAndSubmit(tester);
+
+        expectNotice(
+          tester,
+          find.byKey(ChallengeScreen.failureMessage),
+          BifrostTone.error.icon,
+        );
+        expect(
+          find.ancestor(
+            of: find.byKey(action),
+            matching: find.byType(NoticeCard),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('Given a session that cannot be kept '
+        'When the notice shows '
+        'Then it has an icon and is still a live region', (tester) async {
+      await _pump(
+        tester,
+        adapter: StubHttpAdapter()
+          ..on('POST', challengePath, challengeCompleted(accountId: 'acct-1')),
+        secureStore: RecordingSecureStore()
+          ..failure = const SecureStoreUnavailableException('x'),
+      );
+      await _enterAndSubmit(tester);
+
+      expectNotice(
+        tester,
+        find.text("This session can't be kept"),
+        BifrostTone.warning.icon,
+      );
     });
   });
 }

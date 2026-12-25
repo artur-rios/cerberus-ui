@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/notice_card.dart';
 import '../../../shared/widgets/page_frame.dart';
 import '../state/session_restore_controller.dart';
 
@@ -63,43 +64,33 @@ class _FailureNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final strong = Theme.of(context).textTheme.titleSmall?.fontWeight;
 
     return Semantics(
       liveRegion: true,
-      child: Card(
-        color: colors.errorContainer,
-        child: Padding(
-          padding: const EdgeInsets.all(BifrostSpace.s16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                failed.isConnectionLost
-                    ? l10n.startingConnectionLostTitle
-                    : l10n.startingNotVerifiedTitle,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: colors.onErrorContainer,
-                ),
-              ),
-              const SizedBox(height: BifrostSpace.s8),
-              SelectableText(
-                failed.failure.message,
-                key: StartingScreen.failureMessage,
-                style: TextStyle(color: colors.onErrorContainer),
-              ),
-              const SizedBox(height: BifrostSpace.s12),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  key: StartingScreen.retryButton,
-                  onPressed: onRetry,
-                  child: Text(l10n.startingRetry),
-                ),
-              ),
-            ],
-          ),
+      child: NoticeCard(
+        tone: BifrostTone.error,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              failed.isConnectionLost
+                  ? l10n.startingConnectionLostTitle
+                  : l10n.startingNotVerifiedTitle,
+              style: TextStyle(fontWeight: strong),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            SelectableText(
+              failed.failure.message,
+              key: StartingScreen.failureMessage,
+            ),
+            const SizedBox(height: BifrostSpace.s4),
+            BifrostLinkButton(
+              key: StartingScreen.retryButton,
+              onPressed: onRetry,
+              label: Text(l10n.startingRetry),
+            ),
+          ],
         ),
       ),
     );

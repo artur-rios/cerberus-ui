@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/session/session_state.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/notice_card.dart';
 import '../../../shared/widgets/page_frame.dart';
 import '../state/challenge_controller.dart';
 import 'session_not_kept_notice.dart';
@@ -198,10 +199,10 @@ class _ChallengeScreenState extends ConsumerState<ChallengeScreen> {
                 _FailureNotice(
                   message: failure.message,
                   hint: l10n.challengeRefusedHint,
-                  action: TextButton(
+                  action: BifrostLinkButton(
                     key: ChallengeScreen.repeatSignInButton,
                     onPressed: _controller.repeatSignIn,
-                    child: Text(l10n.challengeRepeatSignIn),
+                    label: Text(l10n.challengeRepeatSignIn),
                   ),
                 ),
               ],
@@ -210,10 +211,10 @@ class _ChallengeScreenState extends ConsumerState<ChallengeScreen> {
                 _FailureNotice(
                   title: l10n.signInConnectionLostTitle,
                   message: failure.message,
-                  action: TextButton(
+                  action: BifrostLinkButton(
                     key: ChallengeScreen.retryButton,
                     onPressed: _canSubmit ? _submit : null,
-                    child: Text(l10n.signInRetry),
+                    label: Text(l10n.signInRetry),
                   ),
                 ),
               ],
@@ -265,41 +266,27 @@ class _FailureNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final onError = TextStyle(color: colors.onErrorContainer);
+    final strong = Theme.of(context).textTheme.titleSmall?.fontWeight;
 
     return Semantics(
       liveRegion: true,
-      child: Card(
-        color: colors.errorContainer,
-        child: Padding(
-          padding: const EdgeInsets.all(BifrostSpace.s16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (title case final title?) ...[
-                Text(
-                  title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: colors.onErrorContainer,
-                  ),
-                ),
-                const SizedBox(height: BifrostSpace.s8),
-              ],
-              SelectableText(
-                message,
-                key: ChallengeScreen.failureMessage,
-                style: onError,
-              ),
-              if (hint case final hint?) ...[
-                const SizedBox(height: BifrostSpace.s8),
-                Text(hint, style: onError),
-              ],
-              const SizedBox(height: BifrostSpace.s12),
-              Align(alignment: AlignmentDirectional.centerEnd, child: action),
+      child: NoticeCard(
+        tone: BifrostTone.error,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (title case final title?) ...[
+              Text(title, style: TextStyle(fontWeight: strong)),
+              const SizedBox(height: BifrostSpace.s8),
             ],
-          ),
+            SelectableText(message, key: ChallengeScreen.failureMessage),
+            if (hint case final hint?) ...[
+              const SizedBox(height: BifrostSpace.s8),
+              Text(hint),
+            ],
+            const SizedBox(height: BifrostSpace.s4),
+            action,
+          ],
         ),
       ),
     );

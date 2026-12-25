@@ -21,6 +21,7 @@ import '../../../core/config/preferences.dart';
 import '../../../core/crypto/protocol_gate.dart';
 import '../../../core/result/result.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/notice_card.dart';
 import '../../../shared/widgets/page_frame.dart';
 
 /// The auto-lock timeouts offered: positive intervals, then never.
@@ -167,13 +168,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (isWeb)
               _Notice(
                 key: SettingsScreen.webNotice,
-                icon: Icons.info_outline,
                 text: l10n.settingsWebNotice,
               ),
             if (_notKept)
               _Notice(
                 key: SettingsScreen.notKeptNotice,
-                icon: Icons.warning_amber_outlined,
+                // A caution: the choice applies, but only for this run.
+                icon: BifrostTone.warning.icon,
                 text: l10n.settingsNotKept,
               ),
             Text(l10n.settingsThemeLabel, style: theme.textTheme.titleMedium),
@@ -290,15 +291,16 @@ class _IntervalSetting extends StatelessWidget {
 
 /// A notice above the preferences.
 class _Notice extends StatelessWidget {
-  const _Notice({required this.icon, required this.text, super.key});
+  const _Notice({required this.text, this.icon, super.key});
 
-  final IconData icon;
+  /// Replaces the informational icon.
+  final IconData? icon;
   final String text;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: BifrostSpace.s24),
-    child: ListTile(leading: Icon(icon), title: Text(text)),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: BifrostSpace.s24),
+    child: NoticeCard(tone: BifrostTone.info, icon: icon, child: Text(text)),
   );
 }
 

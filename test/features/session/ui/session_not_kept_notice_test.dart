@@ -1,7 +1,10 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:cerberus_ui/features/session/ui/session_not_kept_notice.dart';
 import 'package:cerberus_ui/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../support/notice.dart';
 
 const _continue = Key('continue');
 const _discard = Key('discard');
@@ -57,5 +60,17 @@ void main() {
         expect(chosen, [choice]);
       });
     }
+
+    testWidgets('Given the notice '
+        'When the notice shows '
+        'Then it has an icon and is still a live region', (tester) async {
+      await _pump(tester);
+
+      expectNotice(
+        tester,
+        find.text("This session can't be kept"),
+        BifrostTone.warning.icon,
+      );
+    });
   });
 }

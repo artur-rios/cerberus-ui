@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:cerberus_ui/app/router.dart';
 import 'package:cerberus_ui/app/routes.dart';
 import 'package:cerberus_ui/core/network/http_client.dart';
@@ -13,6 +14,7 @@ import 'package:cerberus_ui/features/session/data/session_repository.dart';
 import 'package:cerberus_ui/features/session/ui/challenge_screen.dart';
 import 'package:cerberus_ui/features/session/ui/sign_in_screen.dart';
 import 'package:cerberus_ui/shared/widgets/not_available_screen.dart';
+import 'package:cerberus_ui/shared/widgets/notice_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../support/auth_payloads.dart';
 import '../../../support/fake_session_repository.dart';
 import '../../../support/leak_recorder.dart';
+import '../../../support/notice.dart';
 import '../../../support/pump_app.dart';
 import '../../../support/recording_stores.dart';
 import '../../../support/stub_http_adapter.dart';
@@ -591,6 +594,115 @@ void main() {
 
       expectTouchHigh(tester, find.byKey(SignInScreen.continueButton));
       expectTouchHigh(tester, find.byKey(SignInScreen.discardButton));
+    });
+  });
+
+  group('The notices of SignInScreen', () {
+    testWidgets('Given a refusal '
+        'When the notice shows '
+        'Then it has an icon and is still a live region', (tester) async {
+      await _pump(
+        tester,
+        adapter: StubHttpAdapter()
+          ..on('POST', loginPath, loginRefused(401, 'authentication_required')),
+      );
+      await _fillAndSubmit(tester);
+
+      expectNotice(
+        tester,
+        find.byKey(SignInScreen.failureMessage),
+        BifrostTone.error.icon,
+      );
+    });
+
+    testWidgets('Given a lost connection '
+        'When the notice shows '
+        'Then it has an icon and is still a live region, its retry inside', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await _fillAndSubmit(tester);
+
+      expectNotice(
+        tester,
+        find.byKey(SignInScreen.failureMessage),
+        BifrostTone.error.icon,
+      );
+      expect(
+        find.ancestor(
+          of: find.byKey(SignInScreen.retryButton),
+          matching: find.byType(NoticeCard),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Given every notice about the last session '
+        'When the notices show '
+        'Then each has an icon and is still a live region', (tester) async {
+      final container = await _pump(tester);
+      final notices = container.read(sessionNoticeProvider.notifier);
+      for (final notice in SessionNotice.values) {
+        notices.post(notice);
+      }
+      await tester.pumpAndSettle();
+
+      for (final notice in SessionNotice.values) {
+        final card = find.byKey(SignInScreen.noticeFor(notice));
+        expect(tester.widget(card), isA<NoticeCard>());
+        expectNotice(
+          tester,
+          find.descendant(of: card, matching: find.byType(Text)).first,
+          BifrostTone.info.icon,
+        );
+      }
+    });
+
+    testWidgets('Given a session that cannot be kept '
+        'When the notice shows '
+        'Then it has an icon and is still a live region', (tester) async {
+      await _pump(
+        tester,
+        adapter: StubHttpAdapter()..on('POST', loginPath, loginCompleted()),
+        secureStore: RecordingSecureStore()
+          ..failure = const SecureStoreUnavailableException('x'),
+      );
+      await _fillAndSubmit(tester);
+
+      expectNotice(
+        tester,
+        find.text("This session can't be kept"),
+        BifrostTone.warning.icon,
+      );
+    });
+
+    testWidgets('Given a 360 px window and text at twice its size '
+        'When the session is not kept '
+        "Then the notice's buttons wrap and nothing overflows", (tester) async {
+      useWindow(tester, const Size(360, 640));
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pump(
+        tester,
+        adapter: StubHttpAdapter()..on('POST', loginPath, loginCompleted()),
+        secureStore: RecordingSecureStore()
+          ..failure = const SecureStoreUnavailableException('x'),
+      );
+      await _fillAndSubmit(tester);
+
+      expect(tester.takeException(), isNull);
+      final discard = tester.getRect(find.byKey(SignInScreen.discardButton));
+      final keep = tester.getRect(find.byKey(SignInScreen.continueButton));
+      // One above the other, each within the window.
+      expect(
+        discard.top >= keep.bottom || keep.top >= discard.bottom,
+        isTrue,
+        reason: 'discard $discard, continue $keep',
+      );
+      for (final rect in [discard, keep]) {
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(360));
+      }
     });
   });
 }

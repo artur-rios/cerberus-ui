@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/routes.dart';
 import '../../../core/session/session_notice.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/notice_card.dart';
 import '../../../shared/widgets/page_frame.dart';
 import '../state/sign_in_controller.dart';
 import 'session_not_kept_notice.dart';
@@ -219,47 +220,37 @@ class _FailureNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final strong = Theme.of(context).textTheme.titleSmall?.fontWeight;
 
     return Semantics(
       liveRegion: true,
-      child: Card(
-        color: colors.errorContainer,
-        child: Padding(
-          padding: const EdgeInsets.all(BifrostSpace.s16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // AF-03: shown as a lost connection, with a retry.
-              if (failed.isConnectionLost) ...[
-                Text(
-                  l10n.signInConnectionLostTitle,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: colors.onErrorContainer,
-                  ),
-                ),
-                const SizedBox(height: BifrostSpace.s8),
-              ],
-              // AF-01 and AF-04: the API's own reason, and nothing more.
-              SelectableText(
-                failed.failure.message,
-                key: SignInScreen.failureMessage,
-                style: TextStyle(color: colors.onErrorContainer),
+      child: NoticeCard(
+        tone: BifrostTone.error,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // AF-03: shown as a lost connection, with a retry.
+            if (failed.isConnectionLost) ...[
+              Text(
+                l10n.signInConnectionLostTitle,
+                style: TextStyle(fontWeight: strong),
               ),
-              if (failed.isConnectionLost) ...[
-                const SizedBox(height: BifrostSpace.s12),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton(
-                    key: SignInScreen.retryButton,
-                    onPressed: onRetry,
-                    child: Text(l10n.signInRetry),
-                  ),
-                ),
-              ],
+              const SizedBox(height: BifrostSpace.s8),
             ],
-          ),
+            // AF-01 and AF-04: the API's own reason, and nothing more.
+            SelectableText(
+              failed.failure.message,
+              key: SignInScreen.failureMessage,
+            ),
+            if (failed.isConnectionLost) ...[
+              const SizedBox(height: BifrostSpace.s4),
+              BifrostLinkButton(
+                key: SignInScreen.retryButton,
+                onPressed: onRetry,
+                label: Text(l10n.signInRetry),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -276,7 +267,6 @@ class _SessionNoticeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
     final message = switch (notice) {
       SessionNotice.sessionEnded => l10n.signInSessionEnded,
       SessionNotice.tokenNotDeleted => l10n.signInTokenNotDeleted,
@@ -285,31 +275,20 @@ class _SessionNoticeCard extends StatelessWidget {
 
     return Semantics(
       liveRegion: true,
-      child: Card(
+      child: NoticeCard(
         key: SignInScreen.noticeFor(notice),
-        color: colors.secondaryContainer,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            BifrostSpace.s16,
-            BifrostSpace.s8,
-            BifrostSpace.s8,
-            BifrostSpace.s8,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  message,
-                  style: TextStyle(color: colors.onSecondaryContainer),
-                ),
-              ),
-              TextButton(
-                key: SignInScreen.dismissFor(notice),
-                onPressed: onDismiss,
-                child: Text(l10n.signInDismissNotice),
-              ),
-            ],
-          ),
+        tone: BifrostTone.info,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(message),
+            const SizedBox(height: BifrostSpace.s4),
+            BifrostLinkButton(
+              key: SignInScreen.dismissFor(notice),
+              onPressed: onDismiss,
+              label: Text(l10n.signInDismissNotice),
+            ),
+          ],
         ),
       ),
     );
