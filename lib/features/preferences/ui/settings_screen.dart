@@ -87,13 +87,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required String title,
     required String body,
   }) async {
-    final confirmed = await showDialog<bool>(
+    // A sheet on a phone, a centred dialog from medium windows up; the key
+    // is on the layout, which holds either.
+    final confirmed = await showBifrostDialogRoute<bool>(
       context: context,
+      size: BifrostDialogSize.confirmation,
       builder: (context) {
         final l10n = AppLocalizations.of(context);
-        return AlertDialog(
+        return BifrostDialogLayout(
           key: SettingsScreen.neverDialog,
-          title: Text(title),
+          title: title,
+          size: BifrostDialogSize.confirmation,
           content: Text(body),
           actions: [
             TextButton(

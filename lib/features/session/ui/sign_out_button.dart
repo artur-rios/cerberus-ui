@@ -6,6 +6,7 @@
 /// (AF-01). Online only and on the web it asks nothing (AF-02).
 library;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,13 +53,17 @@ class SignOutButton extends ConsumerWidget {
 
   Future<void> _askAboutStorage(BuildContext context, WidgetRef ref) async {
     final controller = ref.read(signOutControllerProvider.notifier);
-    final choice = await showDialog<_StorageChoice>(
+    // A sheet on a phone, a centred dialog from medium windows up; the key
+    // is on the layout, which holds either.
+    final choice = await showBifrostDialogRoute<_StorageChoice>(
       context: context,
+      size: BifrostDialogSize.confirmation,
       builder: (context) {
         final l10n = AppLocalizations.of(context);
-        return AlertDialog(
+        return BifrostDialogLayout(
           key: storageDialog,
-          title: Text(l10n.signOutStorageTitle),
+          title: l10n.signOutStorageTitle,
+          size: BifrostDialogSize.confirmation,
           content: Text(l10n.signOutStorageBody),
           actions: [
             TextButton(
@@ -97,13 +102,15 @@ class SignOutButton extends ConsumerWidget {
     int pendingEdits,
   ) async {
     final controller = ref.read(signOutControllerProvider.notifier);
-    final remove = await showDialog<bool>(
+    final remove = await showBifrostDialogRoute<bool>(
       context: context,
+      size: BifrostDialogSize.confirmation,
       builder: (context) {
         final l10n = AppLocalizations.of(context);
-        return AlertDialog(
+        return BifrostDialogLayout(
           key: lossDialog,
-          title: Text(l10n.signOutLossTitle),
+          title: l10n.signOutLossTitle,
+          size: BifrostDialogSize.confirmation,
           content: Text(l10n.signOutLossBody(pendingEdits)),
           actions: [
             TextButton(

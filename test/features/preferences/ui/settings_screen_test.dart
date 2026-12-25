@@ -461,6 +461,67 @@ void main() {
     });
   });
 
+  group('The never warning of SettingsScreen', () {
+    for (final window in const [Size(360, 760), Size(1440, 900)]) {
+      final width = window.width.round();
+      for (final (way, leave)
+          in <(String, Future<void> Function(WidgetTester))>[
+            (
+              'the barrier',
+              (tester) async {
+                await tester.tapAt(const Offset(10, 10));
+                await tester.pumpAndSettle();
+              },
+            ),
+            (
+              'the back button',
+              (tester) async {
+                await tester.binding.handlePopRoute();
+                await tester.pumpAndSettle();
+              },
+            ),
+          ]) {
+        testWidgets('Given the never warning in a $width px window '
+            'When it is left without choosing, by $way '
+            'Then the interval is not changed', (tester) async {
+          useWindow(tester, window);
+          final store = RecordingPreferencesStore();
+          final container = await _onSettings(tester, preferences: store);
+          await _choose(
+            tester,
+            SettingsScreen.autoLockSelector,
+            const PreferenceInterval.never(),
+          );
+          final warning = find.byKey(SettingsScreen.neverDialog);
+          expect(warning, findsOneWidget);
+          expect(
+            window.width < 600
+                ? find.ancestor(of: warning, matching: find.byType(BottomSheet))
+                : find.descendant(
+                    of: warning,
+                    matching: find.byType(AlertDialog),
+                    matchRoot: true,
+                  ),
+            findsOneWidget,
+          );
+
+          await leave(tester);
+
+          expect(warning, findsNothing);
+          expect(
+            container.read(preferencesProvider).autoLockTimeout,
+            Preferences.defaults.autoLockTimeout,
+          );
+          expect(store.writes, isEmpty);
+          expect(
+            _selectedText(tester, SettingsScreen.autoLockSelector),
+            '5 minutes',
+          );
+        });
+      }
+    }
+  });
+
   group('describeInterval', () {
     test('Given intervals in seconds, minutes and hours, and never '
         'When each is described '

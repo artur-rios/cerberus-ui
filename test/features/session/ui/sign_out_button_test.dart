@@ -1,9 +1,13 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:cerberus_ui/app/router.dart';
 import 'package:cerberus_ui/app/routes.dart';
+import 'package:cerberus_ui/app/theme.dart';
 import 'package:cerberus_ui/core/config/device_settings.dart';
+import 'package:cerberus_ui/core/config/preferences.dart';
 import 'package:cerberus_ui/core/session/session_controller.dart';
 import 'package:cerberus_ui/core/session/session_notice.dart';
 import 'package:cerberus_ui/core/session/session_state.dart';
+import 'package:cerberus_ui/core/storage/preferences_store.dart';
 import 'package:cerberus_ui/core/storage/secure_store.dart';
 import 'package:cerberus_ui/features/session/data/device_vault_repository.dart';
 import 'package:cerberus_ui/features/session/ui/sign_in_screen.dart';
@@ -15,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../support/fake_device_vault_repository.dart';
 import '../../../support/pump_app.dart';
 import '../../../support/recording_stores.dart';
+import '../../../support/window.dart';
 
 class _OnlineOnlyDevice extends DeviceSettingsController {
   @override
@@ -35,11 +40,13 @@ Future<ProviderContainer> _signedIn(
   WidgetTester tester, {
   FakeDeviceVaultRepository? store,
   RecordingSecureStore? secureStore,
+  RecordingPreferencesStore? preferences,
   bool onlineOnly = false,
 }) async {
   final container = await pumpCerberusApp(
     tester,
     secureStore: secureStore,
+    preferences: preferences,
     overrides: [
       deviceVaultRepositoryProvider.overrideWithValue(
         store ?? FakeDeviceVaultRepository(),
@@ -48,6 +55,9 @@ Future<ProviderContainer> _signedIn(
         deviceSettingsProvider.overrideWith(_OnlineOnlyDevice.new),
     ],
   );
+  if (preferences != null) {
+    await container.read(preferencesProvider.notifier).restore();
+  }
   await container
       .read(sessionProvider.notifier)
       .establish(token: 'token', accountId: 'acct-1');
@@ -57,6 +67,48 @@ Future<ProviderContainer> _signedIn(
 
 Future<void> _tapSignOut(WidgetTester tester) async {
   await tester.tap(find.byKey(SignOutButton.button));
+  await tester.pumpAndSettle();
+}
+
+/// The two windows every question is drawn in: a phone, where it is a
+/// sheet, and a desktop, where it is a centred dialog.
+const _phone = Size(360, 760);
+const _desktop = Size(1440, 900);
+const _windows = [_phone, _desktop];
+
+/// Expects the question keyed [key] in the form [window] gives it: a bottom
+/// sheet on a phone, a centred dialog on a desktop.
+void _expectQuestionFor(WidgetTester tester, Key key, Size window) {
+  final question = find.byKey(key);
+  expect(question, findsOneWidget);
+  if (window == _phone) {
+    expect(
+      find.ancestor(of: question, matching: find.byType(BottomSheet)),
+      findsOneWidget,
+    );
+    expect(find.byType(AlertDialog), findsNothing);
+  } else {
+    final dialog = find.descendant(
+      of: question,
+      matching: find.byType(AlertDialog),
+      matchRoot: true,
+    );
+    expect(dialog, findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(tester.getCenter(dialog).dx, moreOrLessEquals(window.width / 2));
+  }
+}
+
+/// Leaves the open question without choosing: by its barrier, above a
+/// sheet or beside a dialog.
+Future<void> _tapBarrier(WidgetTester tester) async {
+  await tester.tapAt(const Offset(10, 10));
+  await tester.pumpAndSettle();
+}
+
+/// Leaves the open question without choosing: by the system's back.
+Future<void> _goBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
 }
 
@@ -275,5 +327,195 @@ void main() {
       expect(find.byKey(SignInScreen.sessionEndedNotice), findsOneWidget);
       expect(store.removals, 0);
     });
+  });
+
+  group('The questions of SignOutButton', () {
+    for (final window in _windows) {
+      final width = window.width.round();
+      for (final (way, leave) in [
+        ('the barrier', _tapBarrier),
+        ('the back button', _goBack),
+      ]) {
+        testWidgets('Given the storage question in a $width px window '
+            'When it is left by $way '
+            'Then signing out is cancelled', (tester) async {
+          useWindow(tester, window);
+          final store = FakeDeviceVaultRepository(pendingEdits: 1);
+          final container = await _signedIn(tester, store: store);
+          await _tapSignOut(tester);
+          _expectQuestionFor(tester, SignOutButton.storageDialog, window);
+
+          await leave(tester);
+
+          expect(find.byKey(SignOutButton.storageDialog), findsNothing);
+          expect(container.read(sessionProvider), isA<SignedIn>());
+          expect(store.removals, 0);
+          expect(
+            tester
+                .widget<TextButton>(find.byKey(SignOutButton.button))
+                .onPressed,
+            isNotNull,
+            reason: 'signing out can be asked for again',
+          );
+        });
+      }
+
+      testWidgets('Given the loss question in a $width px window '
+          'When it is left without choosing '
+          'Then nothing is removed', (tester) async {
+        useWindow(tester, window);
+        final store = FakeDeviceVaultRepository(pendingEdits: 2);
+        final container = await _signedIn(tester, store: store);
+        await _tapSignOut(tester);
+        await tester.tap(find.byKey(SignOutButton.removeButton));
+        await tester.pumpAndSettle();
+        _expectQuestionFor(tester, SignOutButton.lossDialog, window);
+
+        await _tapBarrier(tester);
+
+        // Leaving it is declining it, as before: signed out, vault kept.
+        expect(find.byKey(SignOutButton.lossDialog), findsNothing);
+        expect(_location(container), Routes.signIn);
+        expect(store.removals, 0);
+        expect(store.pendingEdits, 2);
+      });
+    }
+
+    testWidgets('Given the storage question on a phone '
+        'When its sheet is dragged down '
+        'Then signing out is cancelled', (tester) async {
+      useWindow(tester, _phone);
+      final store = FakeDeviceVaultRepository();
+      final container = await _signedIn(tester, store: store);
+      await _tapSignOut(tester);
+
+      await tester.fling(
+        find.text('Keep the vault on this device?'),
+        const Offset(0, 600),
+        2000,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(SignOutButton.storageDialog), findsNothing);
+      expect(container.read(sessionProvider), isA<SignedIn>());
+      expect(store.removals, 0);
+    });
+
+    testWidgets('Given a 360 px window '
+        'When the storage question opens '
+        'Then it is a sheet and its three choices are reachable at twice '
+        'the text size', (tester) async {
+      useWindow(tester, _phone);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _signedIn(tester);
+
+      await _tapSignOut(tester);
+
+      expect(tester.takeException(), isNull);
+      final sheet = find.byType(BottomSheet);
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.byKey(SignOutButton.storageDialog),
+        ),
+        findsOneWidget,
+      );
+      // Opened on the root navigator: nothing of the page stays tappable.
+      expect(find.byKey(SignOutButton.button).hitTestable(), findsNothing);
+      for (final (key, type) in [
+        (SignOutButton.cancelButton, TextButton),
+        (SignOutButton.removeButton, TextButton),
+        (SignOutButton.keepButton, FilledButton),
+      ]) {
+        final choice = find.descendant(of: sheet, matching: find.byKey(key));
+        expect(tester.widget(choice).runtimeType, type);
+        await tester.ensureVisible(choice);
+        await tester.pumpAndSettle();
+        final rect = tester.getRect(choice);
+        expect(rect.top, greaterThanOrEqualTo(0), reason: '$key');
+        expect(rect.bottom, lessThanOrEqualTo(_phone.height), reason: '$key');
+        expect(choice.hitTestable(), findsOneWidget, reason: '$key');
+        expectTouchHigh(tester, choice);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Given a 1440 px window '
+        'When it opens '
+        'Then it is a centred dialog', (tester) async {
+      useWindow(tester, _desktop);
+      await _signedIn(tester);
+
+      await _tapSignOut(tester);
+
+      _expectQuestionFor(tester, SignOutButton.storageDialog, _desktop);
+      final dialog = tester.getRect(find.byType(AlertDialog));
+      expect(dialog.center.dy, moreOrLessEquals(_desktop.height / 2));
+      for (final key in [
+        SignOutButton.cancelButton,
+        SignOutButton.removeButton,
+        SignOutButton.keepButton,
+      ]) {
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byKey(key),
+          ),
+          findsOneWidget,
+        );
+      }
+    });
+
+    for (final window in _windows) {
+      testWidgets('Given the dark theme on a light platform '
+          'in a ${window.width.round()} px window '
+          'When a question opens '
+          'Then its surface is dark', (tester) async {
+        useWindow(tester, window);
+        tester.platformDispatcher.platformBrightnessTestValue =
+            Brightness.light;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        await _signedIn(
+          tester,
+          preferences: RecordingPreferencesStore()
+            ..values[PreferenceKey.themeMode] = 'dark',
+        );
+
+        await _tapSignOut(tester);
+
+        final question = find.byKey(SignOutButton.storageDialog);
+        _expectQuestionFor(tester, SignOutButton.storageDialog, window);
+        expect(Theme.of(tester.element(question)).brightness, Brightness.dark);
+        final surface = window == _phone
+            ? tester
+                  .widget<Material>(
+                    find
+                        .descendant(
+                          of: find.byType(BottomSheet),
+                          matching: find.byType(Material),
+                        )
+                        .first,
+                  )
+                  .color
+            : tester
+                  .widget<Material>(
+                    find
+                        .descendant(
+                          of: find.byType(AlertDialog),
+                          matching: find.byType(Material),
+                        )
+                        .first,
+                  )
+                  .color;
+        expect(
+          surface,
+          window == _phone
+              ? darkTheme.bottomSheetTheme.modalBackgroundColor
+              : darkTheme.dialogTheme.backgroundColor,
+        );
+        expect(surface, BifrostColors.of(tester.element(question)).surface);
+      });
+    }
   });
 }
