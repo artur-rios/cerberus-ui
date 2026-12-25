@@ -3,6 +3,7 @@
 library;
 
 import 'package:cerberus_ui/shared/widgets/notice_card.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,5 +35,33 @@ void expectNotice(
       findsOneWidget,
       reason: '$words',
     );
+  }
+}
+
+/// Expects a screen reader to be told [words] when they appear: in the
+/// semantics tree, the node that holds them, or one above it, has the
+/// live-region flag and carries the words themselves.
+///
+/// Turns semantics on for the check and off again, so a test that has not
+/// turned them on can call it after the notice shows.
+Future<void> expectAnnounced(WidgetTester tester, Finder words) async {
+  final semantics = tester.ensureSemantics();
+  try {
+    await tester.pump();
+    final said = switch (tester.widget(words)) {
+      final Text text => text.data ?? text.textSpan!.toPlainText(),
+      final SelectableText text => text.data ?? text.textSpan!.toPlainText(),
+      final other => fail('$words is a ${other.runtimeType}, not words'),
+    };
+    SemanticsNode? node = tester.getSemantics(words);
+    while (node != null &&
+        !node.getSemanticsData().flagsCollection.isLiveRegion) {
+      node = node.parent;
+    }
+    expect(node, isNotNull, reason: 'no live region holds $words');
+    final data = node!.getSemanticsData();
+    expect('${data.label}\n${data.value}', contains(said), reason: '$words');
+  } finally {
+    semantics.dispose();
   }
 }

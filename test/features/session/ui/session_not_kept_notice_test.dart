@@ -71,6 +71,7 @@ void main() {
         find.text("This session can't be kept"),
         BifrostTone.warning.icon,
       );
+      await expectAnnounced(tester, find.text("This session can't be kept"));
     });
   });
 }

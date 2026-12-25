@@ -237,6 +237,10 @@ void main() {
           find.byKey(StartingScreen.failureMessage),
           BifrostTone.error.icon,
         );
+        await expectAnnounced(
+          tester,
+          find.byKey(StartingScreen.failureMessage),
+        );
         expect(
           find.ancestor(
             of: find.byKey(StartingScreen.retryButton),

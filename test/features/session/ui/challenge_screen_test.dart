@@ -545,6 +545,10 @@ void main() {
           find.byKey(ChallengeScreen.failureMessage),
           BifrostTone.error.icon,
         );
+        await expectAnnounced(
+          tester,
+          find.byKey(ChallengeScreen.failureMessage),
+        );
         expect(
           find.ancestor(
             of: find.byKey(action),
@@ -572,6 +576,7 @@ void main() {
         find.text("This session can't be kept"),
         BifrostTone.warning.icon,
       );
+      await expectAnnounced(tester, find.text("This session can't be kept"));
     });
   });
 }

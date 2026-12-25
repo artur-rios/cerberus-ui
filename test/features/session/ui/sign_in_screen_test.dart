@@ -655,6 +655,7 @@ void main() {
         find.byKey(SignInScreen.failureMessage),
         BifrostTone.error.icon,
       );
+      await expectAnnounced(tester, find.byKey(SignInScreen.failureMessage));
     });
 
     testWidgets('Given a lost connection '
@@ -692,11 +693,11 @@ void main() {
       for (final notice in SessionNotice.values) {
         final card = find.byKey(SignInScreen.noticeFor(notice));
         expect(tester.widget(card), isA<NoticeCard>());
-        expectNotice(
-          tester,
-          find.descendant(of: card, matching: find.byType(Text)).first,
-          BifrostTone.info.icon,
-        );
+        final words = find
+            .descendant(of: card, matching: find.byType(Text))
+            .first;
+        expectNotice(tester, words, BifrostTone.info.icon);
+        await expectAnnounced(tester, words);
       }
     });
 
@@ -716,6 +717,7 @@ void main() {
         find.text("This session can't be kept"),
         BifrostTone.warning.icon,
       );
+      await expectAnnounced(tester, find.text("This session can't be kept"));
     });
 
     testWidgets('Given a 360 px window '
