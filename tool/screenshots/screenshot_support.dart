@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:bifrost_ui/testing.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,10 +27,22 @@ String captureName(String name, Brightness brightness, int width) =>
 
 Future<void>? _fontsLoading;
 
-/// Loads every font family of the application's `FontManifest.json` (Roboto
-/// from `assets/fonts`, and the Material icons), so text is drawn with letters
-/// and icons with glyphs instead of the test engine's boxes. Call it once,
-/// before the first frame; calling it again does nothing more.
+/// The families a capture cannot do without: Geist, the theme's text (under
+/// the name the theme asks for, of the package `bifrost_ui`), Roboto, the
+/// fallback the application still declares and bundles, and the Material
+/// icons.
+const List<String> _requiredFamilies = <String>[
+  'packages/bifrost_ui/Geist',
+  'Roboto',
+  'MaterialIcons',
+];
+
+/// Loads every font family of the application's `FontManifest.json`, so text
+/// is drawn with letters and icons with glyphs instead of the test engine's
+/// boxes: Bifrost's `loadBifrostFonts` loads them all (Geist and JetBrains
+/// Mono from the package, Roboto from `assets/fonts`, and the Material
+/// icons). Fails unless each of the required families is in the manifest.
+/// Call it once, before the first frame; calling it again does nothing more.
 ///
 /// The one place the fonts are chosen.
 Future<void> loadScreenshotFonts() => _fontsLoading ??= _loadFonts();
@@ -38,21 +51,12 @@ Future<void> _loadFonts() async {
   final manifest = json.decode(
     await rootBundle.loadString('FontManifest.json'),
   ) as List<Object?>;
-  final families = <String>{};
+  final families = {
+    for (final entry in manifest.cast<Map<String, Object?>>())
+      entry['family']! as String,
+  };
 
-  for (final entry in manifest.cast<Map<String, Object?>>()) {
-    final family = entry['family']! as String;
-    final loader = FontLoader(family);
-    final fonts = (entry['fonts']! as List<Object?>)
-        .cast<Map<String, Object?>>();
-    for (final font in fonts) {
-      loader.addFont(rootBundle.load(font['asset']! as String));
-    }
-    await loader.load();
-    families.add(family);
-  }
-
-  for (final family in const ['Roboto', 'MaterialIcons']) {
+  for (final family in _requiredFamilies) {
     if (!families.contains(family)) {
       throw StateError(
         'The font family $family is not in the FontManifest.json '
@@ -60,6 +64,8 @@ Future<void> _loadFonts() async {
       );
     }
   }
+
+  await loadBifrostFonts();
 }
 
 // --- Captures ---------------------------------------------------------------
