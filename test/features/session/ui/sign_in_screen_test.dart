@@ -5,6 +5,7 @@ import 'package:cerberus_ui/app/routes.dart';
 import 'package:cerberus_ui/core/network/http_client.dart';
 import 'package:cerberus_ui/core/result/result.dart';
 import 'package:cerberus_ui/core/session/session_controller.dart';
+import 'package:cerberus_ui/core/session/session_notice.dart';
 import 'package:cerberus_ui/core/session/session_state.dart';
 import 'package:cerberus_ui/core/storage/secure_store.dart';
 import 'package:cerberus_ui/features/session/data/api_session_repository.dart';
@@ -22,6 +23,7 @@ import '../../../support/leak_recorder.dart';
 import '../../../support/pump_app.dart';
 import '../../../support/recording_stores.dart';
 import '../../../support/stub_http_adapter.dart';
+import '../../../support/window.dart';
 
 const _email = 'owner@example.com';
 const _password = 'PASSWORD-MARKER';
@@ -495,6 +497,100 @@ void main() {
         expect(_location(container), Routes.signIn);
         expect(find.byKey(SignInScreen.sessionEndedNotice), findsNothing);
       });
+    });
+  });
+
+  group('SignInScreen on a phone and across windows', () {
+    final email = find.byKey(SignInScreen.emailField);
+    final password = find.byKey(SignInScreen.passwordField);
+    final submit = find.byKey(SignInScreen.submitButton);
+
+    testWidgets('Given a phone 360 by 640 with its keyboard open and the text '
+        'twice its size '
+        'When the sign-in is drawn '
+        'Then nothing overflows and each field and the submit button can be '
+        'scrolled into what the keyboard leaves visible', (tester) async {
+      usePhoneWithKeyboardAndLargeText(tester);
+      await _pump(tester);
+
+      expect(tester.takeException(), isNull);
+      for (final control in [email, password, submit]) {
+        await expectReachable(tester, control);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Given a password half typed in a phone-wide window '
+        'When the window grows to a desktop and back '
+        'Then the text and the focus are kept', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _pump(tester);
+      await tester.enterText(email, _email);
+      await tester.enterText(password, 'PASSWO');
+      await tester.pump();
+      EditableTextState field() => tester.state<EditableTextState>(
+        find.descendant(of: password, matching: find.byType(EditableText)),
+      );
+      final state = field();
+      expect(state.widget.focusNode.hasFocus, isTrue);
+
+      for (final size in const [Size(1440, 900), Size(360, 760)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+
+        expect(field(), same(state), reason: '$size');
+        expect(field().widget.focusNode.hasFocus, isTrue, reason: '$size');
+        expect(_fieldText(tester, SignInScreen.passwordField), 'PASSWO');
+        expect(_fieldText(tester, SignInScreen.emailField), _email);
+      }
+    });
+
+    testWidgets('Given a phone '
+        'When the page is drawn '
+        'Then every control is at least 48 px high', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      final container = await _pump(tester);
+      final notices = container.read(sessionNoticeProvider.notifier);
+      for (final notice in SessionNotice.values) {
+        notices.post(notice);
+      }
+      await tester.pumpAndSettle();
+
+      for (final control in [
+        email,
+        password,
+        submit,
+        for (final notice in SessionNotice.values)
+          find.byKey(SignInScreen.dismissFor(notice)),
+      ]) {
+        expectTouchHigh(tester, control);
+      }
+    });
+
+    testWidgets('Given a phone and a lost connection '
+        'When the notice is drawn '
+        'Then its retry is at least 48 px high', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _pump(tester);
+      await _fillAndSubmit(tester);
+
+      expectTouchHigh(tester, find.byKey(SignInScreen.retryButton));
+    });
+
+    testWidgets('Given a phone and a session that cannot be kept '
+        'When the notice is drawn '
+        'Then both its buttons are at least 48 px high', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _pump(
+        tester,
+        adapter: StubHttpAdapter()..on('POST', loginPath, loginCompleted()),
+        secureStore: RecordingSecureStore()
+          ..failure = const SecureStoreUnavailableException('x'),
+      );
+      await _fillAndSubmit(tester);
+
+      expectTouchHigh(tester, find.byKey(SignInScreen.continueButton));
+      expectTouchHigh(tester, find.byKey(SignInScreen.discardButton));
     });
   });
 }

@@ -9,6 +9,7 @@
 /// (UC-06 AF-03), or the vault could not be removed from the device.
 library;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/routes.dart';
 import '../../../core/session/session_notice.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/page_frame.dart';
 import '../state/sign_in_controller.dart';
 import 'session_not_kept_notice.dart';
 
@@ -118,99 +120,88 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final notices = ref.watch(sessionNoticeProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.signInTitle)),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: AutofillGroup(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final notice in notices) ...[
-                    _SessionNoticeCard(
-                      notice: notice,
-                      onDismiss: () => ref
-                          .read(sessionNoticeProvider.notifier)
-                          .dismiss(notice),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (notices.isNotEmpty) const SizedBox(height: 8),
-                  TextField(
-                    key: SignInScreen.emailField,
-                    controller: _email,
-                    enabled: editable,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    textInputAction: TextInputAction.next,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: InputDecoration(
-                      labelText: l10n.signInEmailLabel,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: SignInScreen.passwordField,
-                    controller: _password,
-                    enabled: editable,
-                    obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    textInputAction: TextInputAction.done,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    onSubmitted: (_) => _submit(),
-                    decoration: InputDecoration(
-                      labelText: l10n.signInPasswordLabel,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  if (submitting)
-                    const Center(
-                      child: CircularProgressIndicator(
-                        key: SignInScreen.progress,
-                      ),
-                    )
-                  else
-                    FilledButton(
-                      key: SignInScreen.submitButton,
-                      onPressed: editable && _canSubmit ? _submit : null,
-                      child: Text(l10n.signInSubmit),
-                    ),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.signInVaultStaysLocked,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  if (state case SignInFailed() && final failed) ...[
-                    const SizedBox(height: 24),
-                    _FailureNotice(
-                      failed: failed,
-                      onRetry: _canSubmit ? _submit : null,
-                    ),
-                  ],
-                  // AF-05: secure storage is unavailable; the user decides
-                  // whether to continue with the session held for this run.
-                  if (decisionPending) ...[
-                    const SizedBox(height: 24),
-                    SessionNotKeptNotice(
-                      continueKey: SignInScreen.continueButton,
-                      discardKey: SignInScreen.discardButton,
-                      onContinue: ref
-                          .read(signInControllerProvider.notifier)
-                          .continueForThisRun,
-                      onDiscard: ref
-                          .read(signInControllerProvider.notifier)
-                          .discardUnkeptSession,
-                    ),
-                  ],
-                ],
+      appBar: pageFrameBar(context, title: Text(l10n.signInTitle)),
+      body: PageFrame(
+        child: AutofillGroup(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final notice in notices) ...[
+                _SessionNoticeCard(
+                  notice: notice,
+                  onDismiss: () =>
+                      ref.read(sessionNoticeProvider.notifier).dismiss(notice),
+                ),
+                const SizedBox(height: BifrostSpace.s16),
+              ],
+              if (notices.isNotEmpty) const SizedBox(height: BifrostSpace.s8),
+              TextField(
+                key: SignInScreen.emailField,
+                controller: _email,
+                enabled: editable,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                textInputAction: TextInputAction.next,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(labelText: l10n.signInEmailLabel),
               ),
-            ),
+              const SizedBox(height: BifrostSpace.s16),
+              TextField(
+                key: SignInScreen.passwordField,
+                controller: _password,
+                enabled: editable,
+                obscureText: true,
+                autofillHints: const [AutofillHints.password],
+                textInputAction: TextInputAction.done,
+                autocorrect: false,
+                enableSuggestions: false,
+                onSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  labelText: l10n.signInPasswordLabel,
+                ),
+              ),
+              const SizedBox(height: BifrostSpace.s24),
+              if (submitting)
+                const Center(
+                  child: CircularProgressIndicator(key: SignInScreen.progress),
+                )
+              else
+                FilledButton(
+                  key: SignInScreen.submitButton,
+                  onPressed: editable && _canSubmit ? _submit : null,
+                  child: Text(l10n.signInSubmit),
+                ),
+              const SizedBox(height: BifrostSpace.s12),
+              Text(
+                l10n.signInVaultStaysLocked,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall,
+              ),
+              if (state case SignInFailed() && final failed) ...[
+                const SizedBox(height: BifrostSpace.s24),
+                _FailureNotice(
+                  failed: failed,
+                  onRetry: _canSubmit ? _submit : null,
+                ),
+              ],
+              // AF-05: secure storage is unavailable; the user decides
+              // whether to continue with the session held for this run.
+              if (decisionPending) ...[
+                const SizedBox(height: BifrostSpace.s24),
+                SessionNotKeptNotice(
+                  continueKey: SignInScreen.continueButton,
+                  discardKey: SignInScreen.discardButton,
+                  onContinue: ref
+                      .read(signInControllerProvider.notifier)
+                      .continueForThisRun,
+                  onDiscard: ref
+                      .read(signInControllerProvider.notifier)
+                      .discardUnkeptSession,
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -236,7 +227,7 @@ class _FailureNotice extends StatelessWidget {
       child: Card(
         color: colors.errorContainer,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(BifrostSpace.s16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -248,7 +239,7 @@ class _FailureNotice extends StatelessWidget {
                     color: colors.onErrorContainer,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: BifrostSpace.s8),
               ],
               // AF-01 and AF-04: the API's own reason, and nothing more.
               SelectableText(
@@ -257,7 +248,7 @@ class _FailureNotice extends StatelessWidget {
                 style: TextStyle(color: colors.onErrorContainer),
               ),
               if (failed.isConnectionLost) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: BifrostSpace.s12),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: TextButton(
@@ -298,7 +289,12 @@ class _SessionNoticeCard extends StatelessWidget {
         key: SignInScreen.noticeFor(notice),
         color: colors.secondaryContainer,
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            BifrostSpace.s16,
+            BifrostSpace.s8,
+            BifrostSpace.s8,
+            BifrostSpace.s8,
+          ),
           child: Row(
             children: [
               Expanded(

@@ -4,7 +4,9 @@ import 'package:cerberus_ui/core/config/preferences.dart';
 import 'package:cerberus_ui/core/crypto/protocol_gate.dart';
 import 'package:cerberus_ui/core/session/session_controller.dart';
 import 'package:cerberus_ui/core/storage/preferences_store.dart';
+import 'package:cerberus_ui/features/preferences/ui/settings_button.dart';
 import 'package:cerberus_ui/features/preferences/ui/settings_screen.dart';
+import 'package:cerberus_ui/features/session/ui/sign_out_button.dart';
 import 'package:cerberus_ui/l10n/app_localizations_en.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -13,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../support/pump_app.dart';
 import '../../../support/recording_stores.dart';
+import '../../../support/window.dart';
 
 final _l10n = AppLocalizationsEn();
 
@@ -46,6 +49,10 @@ Future<void> _choose(
   Key selector,
   PreferenceInterval interval,
 ) async {
+  // The page scrolls as one: a selector below the fold is scrolled to first,
+  // as a person scrolls to it.
+  await tester.ensureVisible(find.byKey(selector));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(selector));
   await tester.pumpAndSettle();
   // The item's label, not the item: the middle of a menu item is empty space
@@ -375,6 +382,29 @@ void main() {
       expect(store.writes.join(), isNot(contains(marker)));
       expect(store.writes.join(), isNot(contains('acct-marker')));
       expect(secureStore.writes.join(), contains(marker));
+    });
+    testWidgets('Given a phone '
+        'When the page is drawn '
+        'Then every control is at least 48 px high', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      final container = await pumpCerberusApp(tester);
+      await container
+          .read(sessionProvider.notifier)
+          .establish(token: 'token', accountId: 'acct-1');
+      await tester.pumpAndSettle();
+      // Opened as a person opens it, on top: with the bar's back button.
+      await tester.tap(find.byKey(SettingsButton.button));
+      await tester.pumpAndSettle();
+
+      for (final control in [
+        find.byType(BackButton),
+        find.byKey(SignOutButton.button),
+        find.byKey(SettingsScreen.themeSelector),
+        find.byKey(SettingsScreen.autoLockSelector),
+        find.byKey(SettingsScreen.clipboardSelector),
+      ]) {
+        expectTouchHigh(tester, control);
+      }
     });
   });
 

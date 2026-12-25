@@ -21,6 +21,7 @@ import '../../../support/fake_session_repository.dart';
 import '../../../support/leak_recorder.dart';
 import '../../../support/pump_app.dart';
 import '../../../support/stub_http_adapter.dart';
+import '../../../support/window.dart';
 
 const _challengeToken = 'CHALLENGE-MARKER';
 const _code = 'CODE-MARKER';
@@ -428,6 +429,91 @@ void main() {
         expect(container.read(sessionProvider), const SignedOut());
         expect(_location(container), Routes.signIn);
       });
+    });
+  });
+
+  group('ChallengeScreen on a phone and across windows', () {
+    final code = find.byKey(ChallengeScreen.codeField);
+    final submit = find.byKey(ChallengeScreen.submitButton);
+
+    testWidgets('Given a phone 360 by 640 with its keyboard open and the text '
+        'twice its size '
+        'When the challenge is drawn '
+        'Then nothing overflows and the code field and the submit button can '
+        'be scrolled into what the keyboard leaves visible', (tester) async {
+      usePhoneWithKeyboardAndLargeText(tester);
+      await _pump(tester, methods: const ['App', 'Email']);
+
+      expect(tester.takeException(), isNull);
+      for (final control in [code, submit]) {
+        await expectReachable(tester, control);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Given a code half typed in a phone-wide window '
+        'When the window grows to a desktop and back '
+        'Then the code and the focus are kept, and the challenge with them', (
+      tester,
+    ) async {
+      useWindow(tester, const Size(360, 760));
+      final container = await _pump(tester);
+      await tester.enterText(code, 'CODE');
+      await tester.pump();
+      EditableTextState field() => tester.state<EditableTextState>(
+        find.descendant(of: code, matching: find.byType(EditableText)),
+      );
+      final state = field();
+      expect(state.widget.focusNode.hasFocus, isTrue);
+
+      for (final size in const [Size(1440, 900), Size(360, 760)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+
+        expect(field(), same(state), reason: '$size');
+        expect(field().widget.focusNode.hasFocus, isTrue, reason: '$size');
+        expect(_codeText(tester), 'CODE');
+      }
+      expect(container.read(sessionProvider), isA<ChallengePending>());
+    });
+
+    testWidgets('Given a phone '
+        'When the page is drawn '
+        'Then every control is at least 48 px high', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _pump(tester);
+
+      for (final control in [
+        code,
+        submit,
+        find.byKey(ChallengeScreen.backButton),
+      ]) {
+        expectTouchHigh(tester, control);
+      }
+    });
+
+    testWidgets('Given a phone and a refused code '
+        'When the notice is drawn '
+        'Then signing in again is at least 48 px high', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _pump(
+        tester,
+        adapter: StubHttpAdapter()
+          ..on('POST', challengePath, challengeRefused()),
+      );
+      await _enterAndSubmit(tester);
+
+      expectTouchHigh(tester, find.byKey(ChallengeScreen.repeatSignInButton));
+    });
+
+    testWidgets('Given a phone and a lost connection '
+        'When the notice is drawn '
+        'Then its retry is at least 48 px high', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _pump(tester);
+      await _enterAndSubmit(tester);
+
+      expectTouchHigh(tester, find.byKey(ChallengeScreen.retryButton));
     });
   });
 }

@@ -7,12 +7,14 @@
 /// no partial session outlives the screen.
 library;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/session/session_controller.dart';
 import '../../../core/session/session_state.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/page_frame.dart';
 import '../state/challenge_controller.dart';
 import 'session_not_kept_notice.dart';
 
@@ -117,7 +119,10 @@ class _ChallengeScreenState extends ConsumerState<ChallengeScreen> {
     // The challenge has ended and the guard is moving on. Showing the form
     // again would invite a code with nowhere to go.
     if (session is! ChallengePending) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        backgroundColor: pageFrameGround(context),
+        body: const Center(child: CircularProgressIndicator()),
+      );
     }
 
     final submitting = state is ChallengeSubmitting;
@@ -131,104 +136,97 @@ class _ChallengeScreenState extends ConsumerState<ChallengeScreen> {
         if (!didPop) _controller.repeatSignIn();
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: pageFrameBar(
+          context,
           title: Text(l10n.challengeTitle),
           leading: BackButton(
             key: ChallengeScreen.backButton,
             onPressed: _controller.repeatSignIn,
           ),
         ),
-        body: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Step 1: the methods the API asked for, each named.
-                  Text(l10n.challengeIntro, style: theme.textTheme.bodyLarge),
-                  const SizedBox(height: 8),
-                  for (final method in session.methods)
-                    ListTile(
-                      key: ChallengeScreen.methodKey(method),
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(_methodIcon(method)),
-                      title: Text(_methodName(l10n, method)),
-                    ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: ChallengeScreen.codeField,
-                    controller: _code,
-                    focusNode: _codeFocus,
-                    enabled: editable,
-                    autofocus: true,
-                    keyboardType: TextInputType.visiblePassword,
-                    autofillHints: const [AutofillHints.oneTimeCode],
-                    textInputAction: TextInputAction.done,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    onSubmitted: (_) => _submit(),
-                    decoration: InputDecoration(
-                      labelText: l10n.challengeCodeLabel,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  if (submitting)
-                    const Center(
-                      child: CircularProgressIndicator(
-                        key: ChallengeScreen.progress,
-                      ),
-                    )
-                  else
-                    FilledButton(
-                      key: ChallengeScreen.submitButton,
-                      onPressed: editable && _canSubmit ? _submit : null,
-                      child: Text(l10n.challengeSubmit),
-                    ),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.signInVaultStaysLocked,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  if (state case ChallengeRefused(:final failure)) ...[
-                    const SizedBox(height: 24),
-                    _FailureNotice(
-                      message: failure.message,
-                      hint: l10n.challengeRefusedHint,
-                      action: TextButton(
-                        key: ChallengeScreen.repeatSignInButton,
-                        onPressed: _controller.repeatSignIn,
-                        child: Text(l10n.challengeRepeatSignIn),
-                      ),
-                    ),
-                  ],
-                  if (state case ChallengeConnectionLost(:final failure)) ...[
-                    const SizedBox(height: 24),
-                    _FailureNotice(
-                      title: l10n.signInConnectionLostTitle,
-                      message: failure.message,
-                      action: TextButton(
-                        key: ChallengeScreen.retryButton,
-                        onPressed: _canSubmit ? _submit : null,
-                        child: Text(l10n.signInRetry),
-                      ),
-                    ),
-                  ],
-                  if (decisionPending) ...[
-                    const SizedBox(height: 24),
-                    SessionNotKeptNotice(
-                      continueKey: ChallengeScreen.continueButton,
-                      discardKey: ChallengeScreen.discardButton,
-                      onContinue: _controller.continueForThisRun,
-                      onDiscard: _controller.discardUnkeptSession,
-                    ),
-                  ],
-                ],
+        body: PageFrame(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Step 1: the methods the API asked for, each named.
+              Text(l10n.challengeIntro, style: theme.textTheme.bodyLarge),
+              const SizedBox(height: BifrostSpace.s8),
+              for (final method in session.methods)
+                ListTile(
+                  key: ChallengeScreen.methodKey(method),
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(_methodIcon(method)),
+                  title: Text(_methodName(l10n, method)),
+                ),
+              const SizedBox(height: BifrostSpace.s16),
+              TextField(
+                key: ChallengeScreen.codeField,
+                controller: _code,
+                focusNode: _codeFocus,
+                enabled: editable,
+                autofocus: true,
+                keyboardType: TextInputType.visiblePassword,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                textInputAction: TextInputAction.done,
+                autocorrect: false,
+                enableSuggestions: false,
+                onSubmitted: (_) => _submit(),
+                decoration: InputDecoration(labelText: l10n.challengeCodeLabel),
               ),
-            ),
+              const SizedBox(height: BifrostSpace.s24),
+              if (submitting)
+                const Center(
+                  child: CircularProgressIndicator(
+                    key: ChallengeScreen.progress,
+                  ),
+                )
+              else
+                FilledButton(
+                  key: ChallengeScreen.submitButton,
+                  onPressed: editable && _canSubmit ? _submit : null,
+                  child: Text(l10n.challengeSubmit),
+                ),
+              const SizedBox(height: BifrostSpace.s12),
+              Text(
+                l10n.signInVaultStaysLocked,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall,
+              ),
+              if (state case ChallengeRefused(:final failure)) ...[
+                const SizedBox(height: BifrostSpace.s24),
+                _FailureNotice(
+                  message: failure.message,
+                  hint: l10n.challengeRefusedHint,
+                  action: TextButton(
+                    key: ChallengeScreen.repeatSignInButton,
+                    onPressed: _controller.repeatSignIn,
+                    child: Text(l10n.challengeRepeatSignIn),
+                  ),
+                ),
+              ],
+              if (state case ChallengeConnectionLost(:final failure)) ...[
+                const SizedBox(height: BifrostSpace.s24),
+                _FailureNotice(
+                  title: l10n.signInConnectionLostTitle,
+                  message: failure.message,
+                  action: TextButton(
+                    key: ChallengeScreen.retryButton,
+                    onPressed: _canSubmit ? _submit : null,
+                    child: Text(l10n.signInRetry),
+                  ),
+                ),
+              ],
+              if (decisionPending) ...[
+                const SizedBox(height: BifrostSpace.s24),
+                SessionNotKeptNotice(
+                  continueKey: ChallengeScreen.continueButton,
+                  discardKey: ChallengeScreen.discardButton,
+                  onContinue: _controller.continueForThisRun,
+                  onDiscard: _controller.discardUnkeptSession,
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -276,7 +274,7 @@ class _FailureNotice extends StatelessWidget {
       child: Card(
         color: colors.errorContainer,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(BifrostSpace.s16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -287,7 +285,7 @@ class _FailureNotice extends StatelessWidget {
                     color: colors.onErrorContainer,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: BifrostSpace.s8),
               ],
               SelectableText(
                 message,
@@ -295,10 +293,10 @@ class _FailureNotice extends StatelessWidget {
                 style: onError,
               ),
               if (hint case final hint?) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: BifrostSpace.s8),
                 Text(hint, style: onError),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: BifrostSpace.s12),
               Align(alignment: AlignmentDirectional.centerEnd, child: action),
             ],
           ),
