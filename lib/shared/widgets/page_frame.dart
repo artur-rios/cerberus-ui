@@ -1,6 +1,8 @@
 /// The frame of every page, and the bar above it.
 library;
 
+import 'dart:math' as math;
+
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,34 +25,48 @@ class PageFrame extends StatelessWidget {
     final compact = context.bifrostWindowClass == BifrostWindowClass.compact;
     final inset = context.bifrostPageInset;
 
+    final padding = EdgeInsets.symmetric(
+      horizontal: compact ? 0 : inset,
+      vertical: inset,
+    );
+
     // The same widgets in every window, so that a form keeps what was typed
     // in it, and its focus, when the window crosses from a phone's width to a
-    // desktop's.
+    // desktop's. The scroll view fills the window, so that the page scrolls
+    // from anywhere in it and its scrollbar sits at the window's edge; the
+    // panel is centred inside it.
     return ColoredBox(
       color: pageFrameGround(context),
       child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 0 : inset,
-              vertical: inset,
-            ),
+        child: LayoutBuilder(
+          builder: (context, viewport) => SingleChildScrollView(
+            padding: padding,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: BifrostSizes.formMax),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Center(child: CerberusBrand()),
-                  const SizedBox(height: BifrostSpace.s24),
-                  BifrostPanel(
-                    floating: !compact,
-                    child: Padding(
-                      padding: EdgeInsets.all(inset),
-                      child: child,
-                    ),
+              constraints: BoxConstraints(
+                minWidth: math.max(0, viewport.maxWidth - padding.horizontal),
+                minHeight: math.max(0, viewport.maxHeight - padding.vertical),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: BifrostSizes.formMax,
                   ),
-                ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Center(child: CerberusBrand()),
+                      const SizedBox(height: BifrostSpace.s24),
+                      BifrostPanel(
+                        floating: !compact,
+                        child: Padding(
+                          padding: EdgeInsets.all(inset),
+                          child: child,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

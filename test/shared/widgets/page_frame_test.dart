@@ -12,6 +12,7 @@ import 'package:cerberus_ui/features/session/data/session_repository.dart';
 import 'package:cerberus_ui/l10n/app_localizations.dart';
 import 'package:cerberus_ui/shared/widgets/brand.dart';
 import 'package:cerberus_ui/shared/widgets/page_frame.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -168,6 +169,45 @@ void main() {
         tester.getRect(find.byType(CerberusBrand)).top,
         lessThan(before - 200),
       );
+    });
+
+    testWidgets('Given a 1440 px window '
+        'When the pointer scrolls over the ground beside the panel '
+        'Then the page scrolls', (tester) async {
+      await _pumpFramed(
+        tester,
+        const Size(1440, 900),
+        child: const SizedBox(height: 2000, child: Text('Tall')),
+      );
+      final beside = Offset(tester.getRect(_panel).left / 2, 450);
+      expect(beside.dx, lessThan(tester.getRect(_panel).left - 100));
+
+      final before = tester.getRect(find.byType(CerberusBrand)).top;
+      final pointer = TestPointer(1, PointerDeviceKind.mouse)..hover(beside);
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, 300)));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getRect(find.byType(CerberusBrand)).top,
+        lessThan(before - 200),
+      );
+    });
+
+    testWidgets('Given a 1440 px window '
+        'When a page is framed '
+        'Then its scroll view is as wide as the window', (tester) async {
+      await _pumpFramed(tester, const Size(1440, 900));
+
+      final scrollView = find.descendant(
+        of: find.byType(PageFrame),
+        matching: find.byType(Scrollable),
+      );
+      expect(tester.getSize(scrollView).width, 1440);
+      // The short page still stands centred below the bar.
+      final top = tester.getRect(find.byType(CerberusBrand)).top;
+      final bottom = tester.getRect(_panel).bottom;
+      final body = (tester.getRect(_bar).bottom + 900) / 2;
+      expect((top + bottom) / 2, closeTo(body, 0.5));
     });
 
     for (final (chosen, platform, colours) in [
