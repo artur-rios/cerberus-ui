@@ -409,6 +409,36 @@ void main() {
         expectTouchHigh(tester, control);
       }
     });
+
+    for (final (control, selector, heading, value) in [
+      (
+        'auto-lock',
+        SettingsScreen.autoLockSelector,
+        _l10n.settingsAutoLockLabel,
+        '5 minutes',
+      ),
+      (
+        'clipboard',
+        SettingsScreen.clipboardSelector,
+        _l10n.settingsClipboardLabel,
+        '30 seconds',
+      ),
+    ]) {
+      testWidgets('Given a screen reader '
+          'When the $control control is reached '
+          'Then it is named for its setting', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await _onSettings(tester);
+
+        final node = tester
+            .getSemantics(find.byKey(selector))
+            .getSemanticsData();
+        expect(node.flagsCollection.isButton, isTrue, reason: node.label);
+        expect(node.label, contains(heading));
+        expect(node.label, contains(value));
+        semantics.dispose();
+      });
+    }
   });
 
   group('The notices of SettingsScreen', () {

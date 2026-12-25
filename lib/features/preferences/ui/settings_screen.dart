@@ -259,42 +259,48 @@ class _IntervalSetting extends StatelessWidget {
     // of the choices offered here, rather than being misreported as another.
     final offered = [...choices, if (!choices.contains(current)) current];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: theme.textTheme.titleMedium),
-        const SizedBox(height: BifrostSpace.s4),
-        // What the choice does, under its label as a subtitle is.
-        Text(help, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
-        const SizedBox(height: BifrostSpace.s8),
-        // As wide as the column, the theme choice above it included, so the
-        // controls line up as the fields of a form do.
-        DropdownButton<PreferenceInterval>(
-          key: selectorKey,
-          isExpanded: true,
-          value: current,
-          items: [
-            for (final interval in offered)
-              DropdownMenuItem(
-                key: SettingsScreen.intervalItem(selectorKey, interval),
-                value: interval,
-                child: Text(describeInterval(l10n, interval)),
-              ),
-          ],
-          onChanged: (interval) {
-            if (interval != null && interval != current) onChosen(interval);
-          },
-        ),
-        if (waitsForProtocol) ...[
+    // One node for the whole setting, as a list's item is: a reader names
+    // the control by its label, what it does and its note, not by its value
+    // alone.
+    return Semantics(
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: theme.textTheme.titleMedium),
           const SizedBox(height: BifrostSpace.s4),
-          // Under the control, as a field's helper text is.
-          Text(
-            l10n.settingsWaitsForProtocol,
-            key: ValueKey('${SettingsScreen.waitsForProtocolNotice}.$label'),
-            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          // What the choice does, under its label as a subtitle is.
+          Text(help, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+          const SizedBox(height: BifrostSpace.s8),
+          // As wide as the column, the theme choice above it included, so the
+          // controls line up as the fields of a form do.
+          DropdownButton<PreferenceInterval>(
+            key: selectorKey,
+            isExpanded: true,
+            value: current,
+            items: [
+              for (final interval in offered)
+                DropdownMenuItem(
+                  key: SettingsScreen.intervalItem(selectorKey, interval),
+                  value: interval,
+                  child: Text(describeInterval(l10n, interval)),
+                ),
+            ],
+            onChanged: (interval) {
+              if (interval != null && interval != current) onChosen(interval);
+            },
           ),
+          if (waitsForProtocol) ...[
+            const SizedBox(height: BifrostSpace.s4),
+            // Under the control, as a field's helper text is.
+            Text(
+              l10n.settingsWaitsForProtocol,
+              key: ValueKey('${SettingsScreen.waitsForProtocolNotice}.$label'),
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
