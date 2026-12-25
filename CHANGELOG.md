@@ -17,10 +17,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   in a window 600 px wide or more, and edge to edge on a phone.
 - Notices and failures share one look, with an icon beside their words as *Settings*' notices had; those of sign-in,
   the second-factor challenge and the starting page had none.
+- A screen reader announces the starting page's "Checking your session…" when it appears.
 - The two questions signing out may ask, whether to keep the vault on this device and whether to lose edits made
   offline, and the warning before choosing *Never* for the auto-lock or the clipboard, rise from the bottom as a sheet
   in a window narrower than 600 px, their buttons full width, and stay centred dialogs from 600 px. Leaving one
-  without choosing still means cancel or no.
+  without choosing still means cancel or no. A screen reader announces the sheet as a dialog, with a handle to
+  dismiss it. From 600 px the storage question's three buttons, too long to share a row, stand full width one under
+  another, *Keep on this device* lowest, as on the sheet.
 - Cerberus has its own logo and icons, in place of Flutter's default ones: in the browser's tab (SVG, and PNG at 16,
   32 and 48 px), for the web app once installed (192 and 512 px, and maskable ones) or added to a home screen from
   Safari, on Android as an adaptive icon with a monochrome layer for themed icons, for the Windows executable, and
@@ -50,6 +53,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - On a desktop, a page taller than its window (sign-in, the second-factor challenge, the starting page or
   *Settings*) scrolled only with the pointer over its column; it now scrolls with the pointer anywhere in the window.
+- With the text at twice its size, a message page (a page not available yet, or one not found) was cut off at its
+  bottom in a phone's window or a short desktop one, and so were the two questions signing out may ask on a phone;
+  they now scroll.
+- When a failure or a notice appeared on sign-in, the second-factor challenge or the starting page, the region a
+  screen reader announces held none of its words; each is now announced, with its words, as it appears.
 
 ## [0.1.1] - 2026-11-14
 
