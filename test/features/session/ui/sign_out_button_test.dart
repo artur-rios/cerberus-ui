@@ -472,6 +472,46 @@ void main() {
       }
     });
 
+    testWidgets('Given a 1440 px window '
+        'When the storage question opens '
+        'Then its three choices are in one tidy arrangement', (tester) async {
+      useWindow(tester, _desktop);
+      await _signedIn(tester);
+
+      await _tapSignOut(tester);
+
+      final choices = [
+        for (final key in [
+          SignOutButton.cancelButton,
+          SignOutButton.removeButton,
+          SignOutButton.keepButton,
+        ])
+          tester.getRect(
+            find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byKey(key),
+            ),
+          ),
+      ];
+      final oneRow = choices.every(
+        (choice) => choice.center.dy == choices.first.center.dy,
+      );
+      if (!oneRow) {
+        // Stacked: one column, as wide as each other, none over another.
+        for (final choice in choices.skip(1)) {
+          expect(choice.left, choices.first.left, reason: '$choices');
+          expect(choice.right, choices.first.right, reason: '$choices');
+        }
+        for (var i = 1; i < choices.length; i++) {
+          expect(
+            choices[i].top,
+            greaterThanOrEqualTo(choices[i - 1].bottom),
+            reason: '$choices',
+          );
+        }
+      }
+    });
+
     for (final window in _windows) {
       testWidgets('Given the dark theme on a light platform '
           'in a ${window.width.round()} px window '
