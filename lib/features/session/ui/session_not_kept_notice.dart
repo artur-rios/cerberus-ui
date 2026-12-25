@@ -33,11 +33,30 @@ class SessionNotKeptNotice extends StatelessWidget {
 
     return Semantics(
       liveRegion: true,
-      child: NoticeCard(
-        tone: BifrostTone.info,
+      child: NoticeCard.info(
         // Not an error: the session is the user's for this run if they want
         // it. The words are a caution, and the icon says so.
         icon: BifrostTone.warning.icon,
+        // The buttons span the card's whole width, under the icon too, so
+        // that both fit on one row on a phone.
+        footer: OverflowBar(
+          alignment: MainAxisAlignment.end,
+          spacing: BifrostSpace.s8,
+          overflowSpacing: BifrostSpace.s8,
+          overflowAlignment: OverflowBarAlignment.end,
+          children: [
+            TextButton(
+              key: discardKey,
+              onPressed: onDiscard,
+              child: Text(l10n.signInDiscardSession),
+            ),
+            FilledButton(
+              key: continueKey,
+              onPressed: onContinue,
+              child: Text(l10n.signInContinueForThisRun),
+            ),
+          ],
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -47,25 +66,6 @@ class SessionNotKeptNotice extends StatelessWidget {
             ),
             const SizedBox(height: BifrostSpace.s8),
             Text(l10n.signInSessionNotKeptBody),
-            const SizedBox(height: BifrostSpace.s12),
-            OverflowBar(
-              alignment: MainAxisAlignment.end,
-              spacing: BifrostSpace.s8,
-              overflowSpacing: BifrostSpace.s8,
-              overflowAlignment: OverflowBarAlignment.end,
-              children: [
-                TextButton(
-                  key: discardKey,
-                  onPressed: onDiscard,
-                  child: Text(l10n.signInDiscardSession),
-                ),
-                FilledButton(
-                  key: continueKey,
-                  onPressed: onContinue,
-                  child: Text(l10n.signInContinueForThisRun),
-                ),
-              ],
-            ),
           ],
         ),
       ),

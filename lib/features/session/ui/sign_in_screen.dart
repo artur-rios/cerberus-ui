@@ -224,8 +224,7 @@ class _FailureNotice extends StatelessWidget {
 
     return Semantics(
       liveRegion: true,
-      child: NoticeCard(
-        tone: BifrostTone.error,
+      child: NoticeCard.error(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -275,21 +274,16 @@ class _SessionNoticeCard extends StatelessWidget {
 
     return Semantics(
       liveRegion: true,
-      child: NoticeCard(
+      // Dismiss beside the words, as before the redesign: a row of its own
+      // would make each notice a link's height taller.
+      child: NoticeCard.info(
         key: SignInScreen.noticeFor(notice),
-        tone: BifrostTone.info,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(message),
-            const SizedBox(height: BifrostSpace.s4),
-            BifrostLinkButton(
-              key: SignInScreen.dismissFor(notice),
-              onPressed: onDismiss,
-              label: Text(l10n.signInDismissNotice),
-            ),
-          ],
+        action: BifrostLinkButton(
+          key: SignInScreen.dismissFor(notice),
+          onPressed: onDismiss,
+          label: Text(l10n.signInDismissNotice),
         ),
+        child: Text(message),
       ),
     );
   }

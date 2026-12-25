@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:cerberus_ui/app/router.dart';
@@ -71,6 +72,47 @@ String _location(ProviderContainer container) => container
 
 String _fieldText(WidgetTester tester, Key key) =>
     tester.widget<TextField>(find.byKey(key)).controller!.text;
+
+/// Posts every session notice, and draws sign-in with them.
+Future<void> _postEveryNotice(
+  WidgetTester tester,
+  ProviderContainer container,
+) async {
+  final notices = container.read(sessionNoticeProvider.notifier);
+  for (final notice in SessionNotice.values) {
+    notices.post(notice);
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Signs in to a session secure storage cannot keep.
+Future<void> _notKept(WidgetTester tester) async {
+  await _pump(
+    tester,
+    adapter: StubHttpAdapter()..on('POST', loginPath, loginCompleted()),
+    secureStore: RecordingSecureStore()
+      ..failure = const SecureStoreUnavailableException('x'),
+  );
+  await _fillAndSubmit(tester);
+}
+
+/// The session-not-kept notice's card, and the row of its two buttons.
+final _notKeptCard = find.ancestor(
+  of: find.byKey(SignInScreen.continueButton),
+  matching: find.byType(NoticeCard),
+);
+final _notKeptButtons = find.ancestor(
+  of: find.byKey(SignInScreen.continueButton),
+  matching: find.byType(OverflowBar),
+);
+
+/// The words of the session notice [notice].
+Finder _noticeWords(SessionNotice notice) => find
+    .descendant(
+      of: find.byKey(SignInScreen.noticeFor(notice)),
+      matching: find.byType(Text),
+    )
+    .first;
 
 void main() {
   group('SignInScreen', () {
@@ -674,6 +716,106 @@ void main() {
         find.text("This session can't be kept"),
         BifrostTone.warning.icon,
       );
+    });
+
+    testWidgets('Given a 360 px window '
+        'When the three session notices show '
+        'Then each Dismiss sits beside its words', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _postEveryNotice(tester, await _pump(tester));
+
+      for (final notice in SessionNotice.values) {
+        final words = tester.getRect(_noticeWords(notice));
+        final dismiss = tester.getRect(
+          find.byKey(SignInScreen.dismissFor(notice)),
+        );
+        // At the row's end, after the words, and centred on them.
+        expect(
+          dismiss.left,
+          greaterThanOrEqualTo(words.right),
+          reason: '$notice',
+        );
+        expect(
+          dismiss.center.dy,
+          inInclusiveRange(words.top, words.bottom),
+          reason: '$notice: words $words, dismiss $dismiss',
+        );
+        expectTouchHigh(tester, find.byKey(SignInScreen.dismissFor(notice)));
+      }
+    });
+
+    // The test font draws every glyph a square, about twice a real font's
+    // width, so the notices take many more lines here than on a phone and
+    // the fold is not where it is there. What is asserted is what holds in
+    // any font: each notice is its words and an even margin tall, with no
+    // row of its own for Dismiss, and the button scrolls into view.
+    testWidgets('Given a 360 px window and the three session notices '
+        'When the page is drawn '
+        'Then the sign-in button is reachable', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _postEveryNotice(tester, await _pump(tester));
+
+      for (final notice in SessionNotice.values) {
+        final card = tester.getRect(find.byKey(SignInScreen.noticeFor(notice)));
+        final words = tester.getRect(_noticeWords(notice));
+        final reason = '$notice: card $card, words $words';
+        expect(
+          card.height,
+          lessThanOrEqualTo(
+            max(
+              words.height + 2 * BifrostSpace.s16,
+              BifrostSizes.minTarget + 2 * BifrostSpace.s8,
+            ),
+          ),
+          reason: reason,
+        );
+        expect(
+          words.top - card.top,
+          moreOrLessEquals(card.bottom - words.bottom, epsilon: 1),
+          reason: reason,
+        );
+      }
+      await expectReachable(tester, find.byKey(SignInScreen.submitButton));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Given a 360 px window '
+        'When the session is not kept '
+        "Then its buttons span the card's whole inner width", (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _notKept(tester);
+
+      final card = tester.getRect(_notKeptCard);
+      final bar = tester.getRect(_notKeptButtons);
+      final icon = tester.getRect(
+        find.descendant(
+          of: _notKeptCard,
+          matching: find.byIcon(BifrostTone.warning.icon),
+        ),
+      );
+      expect(bar.left, card.left + BifrostSpace.s16);
+      expect(bar.right, card.right - BifrostSpace.s16);
+      expect(bar.left, lessThanOrEqualTo(icon.left), reason: 'not indented');
+    });
+
+    // In the test font the two buttons need 426 px: at 500 px the card's
+    // inner width (436 px) holds them, and the inner width less the icon's
+    // column (404 px), where they were before, does not.
+    testWidgets('Given a window that holds both buttons in the card '
+        'When the session is not kept '
+        'Then its two buttons share a row', (tester) async {
+      useWindow(tester, const Size(500, 760));
+      await _notKept(tester);
+
+      expect(tester.takeException(), isNull);
+      final discard = tester.getRect(find.byKey(SignInScreen.discardButton));
+      final keep = tester.getRect(find.byKey(SignInScreen.continueButton));
+      expect(
+        discard.center.dy,
+        moreOrLessEquals(keep.center.dy),
+        reason: 'discard $discard, continue $keep',
+      );
+      expect(discard.right, lessThanOrEqualTo(keep.left));
     });
 
     testWidgets('Given a 360 px window and text at twice its size '

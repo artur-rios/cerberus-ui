@@ -59,8 +59,7 @@ class _FailureNotice extends StatelessWidget {
 
     return Semantics(
       liveRegion: true,
-      child: NoticeCard(
-        tone: BifrostTone.error,
+      child: NoticeCard.error(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

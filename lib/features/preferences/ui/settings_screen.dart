@@ -300,7 +300,7 @@ class _Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: BifrostSpace.s24),
-    child: NoticeCard(tone: BifrostTone.info, icon: icon, child: Text(text)),
+    child: NoticeCard.info(icon: icon, child: Text(text)),
   );
 }
 

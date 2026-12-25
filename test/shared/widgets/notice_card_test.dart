@@ -47,7 +47,7 @@ void main() {
           'Then it shows an icon beside its words', (tester) async {
         await _pump(
           tester,
-          const NoticeCard(tone: BifrostTone.error, child: Text('Refused')),
+          const NoticeCard.error(child: Text('Refused')),
           theme: theme,
         );
 
@@ -70,7 +70,7 @@ void main() {
           'Then it shows an icon beside its words', (tester) async {
         await _pump(
           tester,
-          const NoticeCard(tone: BifrostTone.info, child: Text('Signed out')),
+          const NoticeCard.info(child: Text('Signed out')),
           theme: theme,
         );
 
@@ -94,8 +94,7 @@ void main() {
         "Then that icon takes the tone's place", (tester) async {
       await _pump(
         tester,
-        NoticeCard(
-          tone: BifrostTone.info,
+        NoticeCard.info(
           icon: BifrostTone.warning.icon,
           child: const Text('Not kept'),
         ),
@@ -114,10 +113,7 @@ void main() {
         'When it is read by assistive technology '
         'Then its words are read and its icon is not', (tester) async {
       final semantics = tester.ensureSemantics();
-      await _pump(
-        tester,
-        const NoticeCard(tone: BifrostTone.error, child: Text('Refused')),
-      );
+      await _pump(tester, const NoticeCard.error(child: Text('Refused')));
 
       expect(
         find.descendant(
@@ -130,19 +126,70 @@ void main() {
       semantics.dispose();
     });
 
-    for (final tone in [
-      BifrostTone.neutral,
-      BifrostTone.success,
-      BifrostTone.warning,
-    ]) {
-      testWidgets('Given the ${tone.name} tone, which no notice here uses '
-          'When a notice is made in it '
-          'Then it is refused', (tester) async {
-        expect(
-          () => NoticeCard(tone: tone, child: const Text('x')),
-          throwsAssertionError,
-        );
-      });
-    }
+    testWidgets('Given a one-line notice with an action '
+        'When it is drawn '
+        "Then the action sits at the row's end, centred on the words, and "
+        'the card is no taller than 72 px with its words evenly inside', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        Align(
+          alignment: Alignment.topCenter,
+          child: NoticeCard.info(
+            action: BifrostLinkButton(
+              key: const Key('dismiss'),
+              onPressed: () {},
+              label: const Text('Dismiss'),
+            ),
+            child: const Text('Ended'),
+          ),
+        ),
+      );
+
+      final card = tester.getRect(find.byType(NoticeCard));
+      final words = tester.getRect(find.text('Ended'));
+      final action = tester.getRect(find.byKey(const Key('dismiss')));
+      expect(action.left, greaterThanOrEqualTo(words.right));
+      expect(action.center.dy, moreOrLessEquals(words.center.dy, epsilon: 1));
+      expect(card.right - action.right, BifrostSpace.s16);
+      expect(action.height, greaterThanOrEqualTo(BifrostSizes.minTarget));
+      expect(card.height, lessThanOrEqualTo(72));
+      expect(
+        words.top - card.top,
+        moreOrLessEquals(card.bottom - words.bottom, epsilon: 1),
+        reason: 'card $card, words $words',
+      );
+      expectNotice(
+        tester,
+        find.text('Ended'),
+        BifrostTone.info.icon,
+        live: false,
+      );
+    });
+
+    testWidgets('Given a notice with a footer '
+        'When it is drawn '
+        "Then the footer spans the card's inner width, under the icon too", (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const NoticeCard.info(
+          footer: SizedBox(key: Key('footer'), height: 10),
+          child: Text('Not kept'),
+        ),
+      );
+
+      final card = tester.getRect(find.byType(NoticeCard));
+      final footer = tester.getRect(find.byKey(const Key('footer')));
+      final icon = tester.getRect(find.byIcon(BifrostTone.info.icon));
+      final words = tester.getRect(find.text('Not kept'));
+      expect(footer.left, card.left + BifrostSpace.s16);
+      expect(footer.right, card.right - BifrostSpace.s16);
+      expect(footer.left, lessThanOrEqualTo(icon.left));
+      expect(footer.top, greaterThan(words.bottom));
+      expect(card.bottom - footer.bottom, BifrostSpace.s16);
+    });
   });
 }
