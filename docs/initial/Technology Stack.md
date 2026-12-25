@@ -14,7 +14,8 @@ Document, which every other document links to instead of restating.
 
 - **Flutter**, stable channel, with the **Dart** SDK that ships with it — the latest stable release
   at implementation time, recorded once chosen.
-- **Material 3** as the design system, with light and dark schemes derived from one seed color.
+- **Material 3** as the design system, in the look of Bifrost (`bifrost_ui`), the design system the
+  platform's applications share: its light and dark themes, in Cerberus' accent.
 - `flutter_lints` for analysis, with strict casts and strict raw types enabled. Generated code is
   excluded from analysis.
 
