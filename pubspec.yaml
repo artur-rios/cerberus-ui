@@ -27,7 +27,7 @@ dependencies:
     git:
       url: https://github.com/artur-rios/bifrost.git
       path: packages/bifrost_ui
-      ref: 806424a5e513984ffa63dba2e6988f419b1d5f53 # 0.2.0 once it is tagged
+      ref: e9f07c71bcdf3731cb9263e19dd69c1d16998af9 # 0.2.0 once it is tagged
 
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.4
