@@ -20,6 +20,14 @@ dependencies:
   # Material Design: Flutter 3.50 deprecates package:flutter/material.dart
   # in favour of this package.
   material_ui: ^1.11.0
+  # The design system of the platform's apps: the theme, its fonts and the
+  # shared widgets. From its public mirror, which CI fetches without a
+  # credential (Bifrost's docs/adopting.md).
+  bifrost_ui:
+    git:
+      url: https://github.com/artur-rios/bifrost.git
+      path: packages/bifrost_ui
+      ref: 0.2.0
 
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.4
@@ -53,6 +61,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+
+  assets:
+    # Cerberus' mark from Bifrost's icon set (logos/cerberus/dist/flutter), with its 2.0x and 3.0x variants beside it.
+    - assets/brand/mark.png
 
   # Roboto is bundled rather than left to the web engine, which would otherwise
   # fetch it from fonts.gstatic.com on every load: the Cerberus API is the only

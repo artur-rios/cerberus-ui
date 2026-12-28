@@ -5,10 +5,13 @@
 /// the API has accepted the token there is no session to show anything of.
 library;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/notice_card.dart';
+import '../../../shared/widgets/page_frame.dart';
 import '../state/session_restore_controller.dart';
 
 /// Holds the start while the stored session is verified.
@@ -22,36 +25,21 @@ class StartingScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final state = ref.watch(sessionRestoreProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.startingTitle)),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: switch (state) {
-              SessionRestoreFailed() && final failed => _FailureNotice(
-                failed: failed,
-                onRetry: ref.read(sessionRestoreProvider.notifier).retry,
-              ),
-              _ => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircularProgressIndicator(key: StartingScreen.progress),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.startingVerifying,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                ],
-              ),
-            },
+      appBar: pageFrameBar(context, title: Text(l10n.startingTitle)),
+      body: PageFrame(
+        child: switch (state) {
+          SessionRestoreFailed() && final failed => _FailureNotice(
+            failed: failed,
+            onRetry: ref.read(sessionRestoreProvider.notifier).retry,
           ),
-        ),
+          _ => BifrostLoadingState(
+            key: StartingScreen.progress,
+            label: l10n.startingVerifying,
+          ),
+        },
       ),
     );
   }
@@ -67,43 +55,32 @@ class _FailureNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final strong = Theme.of(context).textTheme.titleSmall?.fontWeight;
 
     return Semantics(
       liveRegion: true,
-      child: Card(
-        color: colors.errorContainer,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                failed.isConnectionLost
-                    ? l10n.startingConnectionLostTitle
-                    : l10n.startingNotVerifiedTitle,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: colors.onErrorContainer,
-                ),
-              ),
-              const SizedBox(height: 8),
-              SelectableText(
-                failed.failure.message,
-                key: StartingScreen.failureMessage,
-                style: TextStyle(color: colors.onErrorContainer),
-              ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  key: StartingScreen.retryButton,
-                  onPressed: onRetry,
-                  child: Text(l10n.startingRetry),
-                ),
-              ),
-            ],
-          ),
+      child: NoticeCard.error(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              failed.isConnectionLost
+                  ? l10n.startingConnectionLostTitle
+                  : l10n.startingNotVerifiedTitle,
+              style: TextStyle(fontWeight: strong),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            SelectableText(
+              failed.failure.message,
+              key: StartingScreen.failureMessage,
+            ),
+            const SizedBox(height: BifrostSpace.s4),
+            BifrostLinkButton(
+              key: StartingScreen.retryButton,
+              onPressed: onRetry,
+              label: Text(l10n.startingRetry),
+            ),
+          ],
         ),
       ),
     );

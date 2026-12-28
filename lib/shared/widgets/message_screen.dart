@@ -1,9 +1,13 @@
 /// A screen that states one thing: a refusal, an absence, a missing feature.
 library;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A centered icon, title and body, readable at every width (NFR-12).
+import 'page_frame.dart';
+
+/// An icon in a disc and a body centred in the page's frame, the title in
+/// its bar, readable at every width (NFR-12).
 class MessageScreen extends StatelessWidget {
   const MessageScreen({
     required this.icon,
@@ -23,28 +27,35 @@ class MessageScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = BifrostColors.of(context);
 
+    // Bifrost's empty state, without its title: the page has none but its
+    // bar's, and the state view requires one.
     return Scaffold(
-      appBar: AppBar(title: Text(title), actions: actions),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 48, color: theme.colorScheme.primary),
-                const SizedBox(height: 16),
-                Text(
-                  body,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge,
+      appBar: pageFrameBar(context, title: Text(title), actions: actions),
+      body: PageFrame(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.container,
+                  shape: BoxShape.circle,
                 ),
-              ],
+                child: SizedBox.square(
+                  dimension: BifrostSizes.control,
+                  child: Icon(icon, color: colors.muted),
+                ),
+              ),
             ),
-          ),
+            const SizedBox(height: BifrostSpace.s12),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
         ),
       ),
     );

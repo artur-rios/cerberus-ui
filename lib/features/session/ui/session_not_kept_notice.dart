@@ -5,9 +5,11 @@
 /// continue for this run with the token held in memory, or to give it up.
 library;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/notice_card.dart';
 
 /// Asks whether to continue for this run without a kept session.
 class SessionNotKeptNotice extends StatelessWidget {
@@ -27,41 +29,44 @@ class SessionNotKeptNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final strong = Theme.of(context).textTheme.titleSmall?.fontWeight;
 
     return Semantics(
       liveRegion: true,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.signInSessionNotKeptTitle,
-                style: theme.textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              Text(l10n.signInSessionNotKeptBody),
-              const SizedBox(height: 12),
-              OverflowBar(
-                alignment: MainAxisAlignment.end,
-                spacing: 8,
-                children: [
-                  TextButton(
-                    key: discardKey,
-                    onPressed: onDiscard,
-                    child: Text(l10n.signInDiscardSession),
-                  ),
-                  FilledButton(
-                    key: continueKey,
-                    onPressed: onContinue,
-                    child: Text(l10n.signInContinueForThisRun),
-                  ),
-                ],
-              ),
-            ],
-          ),
+      child: NoticeCard.info(
+        // Not an error: the session is the user's for this run if they want
+        // it. The words are a caution, and the icon says so.
+        icon: BifrostTone.warning.icon,
+        // The buttons span the card's whole width, under the icon too, so
+        // that both fit on one row on a phone.
+        footer: OverflowBar(
+          alignment: MainAxisAlignment.end,
+          spacing: BifrostSpace.s8,
+          overflowSpacing: BifrostSpace.s8,
+          overflowAlignment: OverflowBarAlignment.end,
+          children: [
+            TextButton(
+              key: discardKey,
+              onPressed: onDiscard,
+              child: Text(l10n.signInDiscardSession),
+            ),
+            FilledButton(
+              key: continueKey,
+              onPressed: onContinue,
+              child: Text(l10n.signInContinueForThisRun),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.signInSessionNotKeptTitle,
+              style: TextStyle(fontWeight: strong),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            Text(l10n.signInSessionNotKeptBody),
+          ],
         ),
       ),
     );

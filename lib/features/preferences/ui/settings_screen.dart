@@ -12,6 +12,7 @@
 /// them, rather than offering a choice that appears to do something now.
 library;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +21,8 @@ import '../../../core/config/preferences.dart';
 import '../../../core/crypto/protocol_gate.dart';
 import '../../../core/result/result.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/notice_card.dart';
+import '../../../shared/widgets/page_frame.dart';
 
 /// The auto-lock timeouts offered: positive intervals, then never.
 const autoLockChoices = [
@@ -84,13 +87,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required String title,
     required String body,
   }) async {
-    final confirmed = await showDialog<bool>(
+    // A sheet on a phone, a centred dialog from medium windows up; the key
+    // is on the layout, which holds either.
+    final confirmed = await showBifrostDialogRoute<bool>(
       context: context,
+      size: BifrostDialogSize.confirmation,
       builder: (context) {
         final l10n = AppLocalizations.of(context);
-        return AlertDialog(
+        return BifrostDialogLayout(
           key: SettingsScreen.neverDialog,
-          title: Text(title),
+          title: title,
+          size: BifrostDialogSize.confirmation,
           content: Text(body),
           actions: [
             TextButton(
@@ -150,72 +157,73 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final gateClosed = !ref.watch(protocolGateProvider).isOpen;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsTitle), actions: widget.actions),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              if (isWeb)
-                _Notice(
-                  key: SettingsScreen.webNotice,
-                  icon: Icons.info_outline,
-                  text: l10n.settingsWebNotice,
-                ),
-              if (_notKept)
-                _Notice(
-                  key: SettingsScreen.notKeptNotice,
-                  icon: Icons.warning_amber_outlined,
-                  text: l10n.settingsNotKept,
-                ),
-              Text(l10n.settingsThemeLabel, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              SegmentedButton<ThemeMode>(
-                key: SettingsScreen.themeSelector,
-                segments: [
-                  for (final (mode, label) in [
-                    (ThemeMode.light, l10n.settingsThemeLight),
-                    (ThemeMode.dark, l10n.settingsThemeDark),
-                    (ThemeMode.system, l10n.settingsThemeSystem),
-                  ])
-                    ButtonSegment(
-                      value: mode,
-                      label: Text(
-                        label,
-                        key: SettingsScreen.themeSegment(mode),
-                      ),
-                    ),
-                ],
-                selected: {preferences.themeMode},
-                onSelectionChanged: (selection) => _apply(
-                  ref
-                      .read(preferencesProvider.notifier)
-                      .setThemeMode(selection.single),
-                ),
+      appBar: pageFrameBar(
+        context,
+        title: Text(l10n.settingsTitle),
+        actions: widget.actions,
+      ),
+      // The frame scrolls the page as one: the preferences are a column in
+      // it, not a list scrolling inside it.
+      body: PageFrame(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (isWeb)
+              _Notice(
+                key: SettingsScreen.webNotice,
+                text: l10n.settingsWebNotice,
               ),
-              const SizedBox(height: 24),
-              _IntervalSetting(
-                selectorKey: SettingsScreen.autoLockSelector,
-                label: l10n.settingsAutoLockLabel,
-                help: l10n.settingsAutoLockHelp,
-                choices: autoLockChoices,
-                current: preferences.autoLockTimeout,
-                waitsForProtocol: gateClosed,
-                onChosen: _chooseAutoLock,
+            if (_notKept)
+              _Notice(
+                key: SettingsScreen.notKeptNotice,
+                // A caution: the choice applies, but only for this run.
+                icon: BifrostTone.warning.icon,
+                text: l10n.settingsNotKept,
               ),
-              const SizedBox(height: 24),
-              _IntervalSetting(
-                selectorKey: SettingsScreen.clipboardSelector,
-                label: l10n.settingsClipboardLabel,
-                help: l10n.settingsClipboardHelp,
-                choices: clipboardChoices,
-                current: preferences.clipboardClearInterval,
-                waitsForProtocol: gateClosed,
-                onChosen: _chooseClipboard,
+            Text(l10n.settingsThemeLabel, style: theme.textTheme.titleMedium),
+            const SizedBox(height: BifrostSpace.s8),
+            SegmentedButton<ThemeMode>(
+              key: SettingsScreen.themeSelector,
+              segments: [
+                for (final (mode, label) in [
+                  (ThemeMode.light, l10n.settingsThemeLight),
+                  (ThemeMode.dark, l10n.settingsThemeDark),
+                  (ThemeMode.system, l10n.settingsThemeSystem),
+                ])
+                  ButtonSegment(
+                    value: mode,
+                    label: Text(label, key: SettingsScreen.themeSegment(mode)),
+                  ),
+              ],
+              selected: {preferences.themeMode},
+              onSelectionChanged: (selection) => _apply(
+                ref
+                    .read(preferencesProvider.notifier)
+                    .setThemeMode(selection.single),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: BifrostSpace.s24),
+            _IntervalSetting(
+              selectorKey: SettingsScreen.autoLockSelector,
+              label: l10n.settingsAutoLockLabel,
+              help: l10n.settingsAutoLockHelp,
+              choices: autoLockChoices,
+              current: preferences.autoLockTimeout,
+              waitsForProtocol: gateClosed,
+              onChosen: _chooseAutoLock,
+            ),
+            const SizedBox(height: BifrostSpace.s24),
+            _IntervalSetting(
+              selectorKey: SettingsScreen.clipboardSelector,
+              label: l10n.settingsClipboardLabel,
+              help: l10n.settingsClipboardHelp,
+              choices: clipboardChoices,
+              current: preferences.clipboardClearInterval,
+              waitsForProtocol: gateClosed,
+              onChosen: _chooseClipboard,
+            ),
+          ],
         ),
       ),
     );
@@ -246,56 +254,69 @@ class _IntervalSetting extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final muted = BifrostColors.of(context).muted;
     // A value restored from an earlier run is shown even when it is not one
     // of the choices offered here, rather than being misreported as another.
     final offered = [...choices, if (!choices.contains(current)) current];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(help, style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 8),
-        DropdownButton<PreferenceInterval>(
-          key: selectorKey,
-          value: current,
-          items: [
-            for (final interval in offered)
-              DropdownMenuItem(
-                key: SettingsScreen.intervalItem(selectorKey, interval),
-                value: interval,
-                child: Text(describeInterval(l10n, interval)),
-              ),
-          ],
-          onChanged: (interval) {
-            if (interval != null && interval != current) onChosen(interval);
-          },
-        ),
-        if (waitsForProtocol) ...[
-          const SizedBox(height: 4),
-          Text(
-            l10n.settingsWaitsForProtocol,
-            key: ValueKey('${SettingsScreen.waitsForProtocolNotice}.$label'),
-            style: theme.textTheme.bodySmall,
+    // One node for the whole setting, as a list's item is: a reader names
+    // the control by its label, what it does and its note, not by its value
+    // alone.
+    return Semantics(
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: theme.textTheme.titleMedium),
+          const SizedBox(height: BifrostSpace.s4),
+          // What the choice does, under its label as a subtitle is.
+          Text(help, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+          const SizedBox(height: BifrostSpace.s8),
+          // As wide as the column, the theme choice above it included, so the
+          // controls line up as the fields of a form do.
+          DropdownButton<PreferenceInterval>(
+            key: selectorKey,
+            isExpanded: true,
+            value: current,
+            items: [
+              for (final interval in offered)
+                DropdownMenuItem(
+                  key: SettingsScreen.intervalItem(selectorKey, interval),
+                  value: interval,
+                  child: Text(describeInterval(l10n, interval)),
+                ),
+            ],
+            onChanged: (interval) {
+              if (interval != null && interval != current) onChosen(interval);
+            },
           ),
+          if (waitsForProtocol) ...[
+            const SizedBox(height: BifrostSpace.s4),
+            // Under the control, as a field's helper text is.
+            Text(
+              l10n.settingsWaitsForProtocol,
+              key: ValueKey('${SettingsScreen.waitsForProtocolNotice}.$label'),
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
 
 /// A notice above the preferences.
 class _Notice extends StatelessWidget {
-  const _Notice({required this.icon, required this.text, super.key});
+  const _Notice({required this.text, this.icon, super.key});
 
-  final IconData icon;
+  /// Replaces the informational icon.
+  final IconData? icon;
   final String text;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 24),
-    child: ListTile(leading: Icon(icon), title: Text(text)),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: BifrostSpace.s24),
+    child: NoticeCard.info(icon: icon, child: Text(text)),
   );
 }
 

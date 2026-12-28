@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:cerberus_ui/app/router.dart';
 import 'package:cerberus_ui/app/routes.dart';
 import 'package:cerberus_ui/core/network/http_client.dart';
@@ -12,6 +13,7 @@ import 'package:cerberus_ui/features/session/data/session_repository.dart';
 import 'package:cerberus_ui/features/session/ui/challenge_screen.dart';
 import 'package:cerberus_ui/features/session/ui/sign_in_screen.dart';
 import 'package:cerberus_ui/shared/widgets/not_available_screen.dart';
+import 'package:cerberus_ui/shared/widgets/notice_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,8 +21,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../support/auth_payloads.dart';
 import '../../../support/fake_session_repository.dart';
 import '../../../support/leak_recorder.dart';
+import '../../../support/notice.dart';
 import '../../../support/pump_app.dart';
+import '../../../support/recording_stores.dart';
 import '../../../support/stub_http_adapter.dart';
+import '../../../support/window.dart';
 
 const _challengeToken = 'CHALLENGE-MARKER';
 const _code = 'CODE-MARKER';
@@ -428,6 +433,150 @@ void main() {
         expect(container.read(sessionProvider), const SignedOut());
         expect(_location(container), Routes.signIn);
       });
+    });
+  });
+
+  group('ChallengeScreen on a phone and across windows', () {
+    final code = find.byKey(ChallengeScreen.codeField);
+    final submit = find.byKey(ChallengeScreen.submitButton);
+
+    testWidgets('Given a phone 360 by 640 with its keyboard open and the text '
+        'twice its size '
+        'When the challenge is drawn '
+        'Then nothing overflows and the code field and the submit button can '
+        'be scrolled into what the keyboard leaves visible', (tester) async {
+      usePhoneWithKeyboardAndLargeText(tester);
+      await _pump(tester, methods: const ['App', 'Email']);
+
+      expect(tester.takeException(), isNull);
+      for (final control in [code, submit]) {
+        await expectReachable(tester, control);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Given a code half typed in a phone-wide window '
+        'When the window grows to a desktop and back '
+        'Then the code and the focus are kept, and the challenge with them', (
+      tester,
+    ) async {
+      useWindow(tester, const Size(360, 760));
+      final container = await _pump(tester);
+      await tester.enterText(code, 'CODE');
+      await tester.pump();
+      EditableTextState field() => tester.state<EditableTextState>(
+        find.descendant(of: code, matching: find.byType(EditableText)),
+      );
+      final state = field();
+      expect(state.widget.focusNode.hasFocus, isTrue);
+
+      for (final size in const [Size(1440, 900), Size(360, 760)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+
+        expect(field(), same(state), reason: '$size');
+        expect(field().widget.focusNode.hasFocus, isTrue, reason: '$size');
+        expect(_codeText(tester), 'CODE');
+      }
+      expect(container.read(sessionProvider), isA<ChallengePending>());
+    });
+
+    testWidgets('Given a phone '
+        'When the page is drawn '
+        'Then every control is at least 48 px high', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _pump(tester);
+
+      for (final control in [
+        code,
+        submit,
+        find.byKey(ChallengeScreen.backButton),
+      ]) {
+        expectTouchHigh(tester, control);
+      }
+    });
+
+    testWidgets('Given a phone and a refused code '
+        'When the notice is drawn '
+        'Then signing in again is at least 48 px high', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _pump(
+        tester,
+        adapter: StubHttpAdapter()
+          ..on('POST', challengePath, challengeRefused()),
+      );
+      await _enterAndSubmit(tester);
+
+      expectTouchHigh(tester, find.byKey(ChallengeScreen.repeatSignInButton));
+    });
+
+    testWidgets('Given a phone and a lost connection '
+        'When the notice is drawn '
+        'Then its retry is at least 48 px high', (tester) async {
+      useWindow(tester, const Size(360, 760));
+      await _pump(tester);
+      await _enterAndSubmit(tester);
+
+      expectTouchHigh(tester, find.byKey(ChallengeScreen.retryButton));
+    });
+  });
+
+  group('The notices of ChallengeScreen', () {
+    for (final (name, answer, action) in [
+      (
+        'a refused code',
+        challengeRefused(),
+        ChallengeScreen.repeatSignInButton,
+      ),
+      ('a lost connection', null, ChallengeScreen.retryButton),
+    ]) {
+      testWidgets('Given $name '
+          'When the notice shows '
+          'Then it has an icon and is still a live region, its action inside', (
+        tester,
+      ) async {
+        final adapter = StubHttpAdapter();
+        if (answer != null) adapter.on('POST', challengePath, answer);
+        await _pump(tester, adapter: adapter);
+        await _enterAndSubmit(tester);
+
+        expectNotice(
+          tester,
+          find.byKey(ChallengeScreen.failureMessage),
+          BifrostTone.error.icon,
+        );
+        await expectAnnounced(
+          tester,
+          find.byKey(ChallengeScreen.failureMessage),
+        );
+        expect(
+          find.ancestor(
+            of: find.byKey(action),
+            matching: find.byType(NoticeCard),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('Given a session that cannot be kept '
+        'When the notice shows '
+        'Then it has an icon and is still a live region', (tester) async {
+      await _pump(
+        tester,
+        adapter: StubHttpAdapter()
+          ..on('POST', challengePath, challengeCompleted(accountId: 'acct-1')),
+        secureStore: RecordingSecureStore()
+          ..failure = const SecureStoreUnavailableException('x'),
+      );
+      await _enterAndSubmit(tester);
+
+      expectNotice(
+        tester,
+        find.text("This session can't be kept"),
+        BifrostTone.warning.icon,
+      );
+      await expectAnnounced(tester, find.text("This session can't be kept"));
     });
   });
 }

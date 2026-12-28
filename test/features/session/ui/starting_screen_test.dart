@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:cerberus_ui/app/router.dart';
 import 'package:cerberus_ui/app/routes.dart';
 import 'package:cerberus_ui/core/result/result.dart';
@@ -10,10 +11,13 @@ import 'package:cerberus_ui/features/session/data/session_repository.dart';
 import 'package:cerberus_ui/features/session/ui/sign_in_screen.dart';
 import 'package:cerberus_ui/features/session/ui/starting_screen.dart';
 import 'package:cerberus_ui/shared/widgets/not_available_screen.dart';
+import 'package:cerberus_ui/shared/widgets/notice_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fake_session_repository.dart';
+import '../../../support/notice.dart';
 import '../../../support/pump_app.dart';
 import '../../../support/recording_stores.dart';
 
@@ -167,5 +171,84 @@ void main() {
       expect(find.text('Connection lost'), findsNothing);
       expect(find.byKey(StartingScreen.retryButton), findsOneWidget);
     });
+  });
+
+  group('The look of StartingScreen', () {
+    testWidgets('Given a stored session being verified '
+        'When the page is drawn '
+        "Then Bifrost's loading state shows the progress and its words", (
+      tester,
+    ) async {
+      final repository = FakeSessionRepository()
+        ..pendingVerification = Completer();
+      await _start(tester, repository, settle: false);
+
+      final progress = find.byKey(StartingScreen.progress);
+      expect(tester.widget(progress), isA<BifrostLoadingState>());
+      expect(
+        find.descendant(
+          of: progress,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: progress,
+          matching: find.text('Checking your session…'),
+        ),
+        findsOneWidget,
+      );
+
+      repository.pendingVerification!.complete(
+        const Success(SessionVerification.protectionFound),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    for (final (name, failure) in <(String, Failure<SessionVerification>)>[
+      (
+        'an unreachable instance',
+        const Failure(
+          message: 'The instance could not be reached.',
+          kind: FailureKind.unreachable,
+        ),
+      ),
+      (
+        'a verification the API could not complete',
+        const Failure(
+          message: 'identity_unavailable',
+          kind: FailureKind.serverError,
+        ),
+      ),
+    ]) {
+      testWidgets('Given $name '
+          'When the notice shows '
+          'Then it has an icon and is still a live region, its retry inside', (
+        tester,
+      ) async {
+        await _start(
+          tester,
+          FakeSessionRepository()..nextVerification = failure,
+        );
+
+        expectNotice(
+          tester,
+          find.byKey(StartingScreen.failureMessage),
+          BifrostTone.error.icon,
+        );
+        await expectAnnounced(
+          tester,
+          find.byKey(StartingScreen.failureMessage),
+        );
+        expect(
+          find.ancestor(
+            of: find.byKey(StartingScreen.retryButton),
+            matching: find.byType(NoticeCard),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
   });
 }
