@@ -80,7 +80,7 @@ the `requirements/` documents for the normative detail.
 ## Installation
 
 The prerequisite is the **Flutter SDK**, stable channel, at the latest stable release (the lock
-file currently needs Dart 3.13.2, which ships with Flutter 3.47.2) — with the toolchain for
+file currently needs Dart 3.13.5 and Flutter 3.50.0) — with the toolchain for
 whichever platform you build. The version policy is in the
 [Technology Stack Document](docs/requirements/Technology%20Stack%20Document.md) §1.1.
 

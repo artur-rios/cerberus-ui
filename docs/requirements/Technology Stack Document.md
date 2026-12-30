@@ -49,7 +49,7 @@ interoperability evidence and requires the vectors to be run again.
 | --- | --- | --- |
 | Framework | **Flutter**, stable channel | Latest stable at implementation time. One code base for every target. |
 | Language | **Dart** | Whichever SDK ships with the Flutter version above. Sealed classes and exhaustive `switch` expressions back the session, lock and result models. |
-| Design system | **Material 3**, from `material_ui`, themed by **Bifrost** (`bifrost_ui`) | Light and dark themes are Bifrost's, in Cerberus' accent; `bifrost_ui` is a git dependency pinned by commit (§3.1). Imported from `package:material_ui/material_ui.dart`, which replaces the SDK's deprecated `package:flutter/material.dart` (Flutter 3.50). |
+| Design system | **Material 3**, from `material_ui`, themed by **Bifrost** (`bifrost_ui`) | Light and dark themes are Bifrost's, in Cerberus' accent; `bifrost_ui` is a git dependency pinned by tag (§3.1). Imported from `package:material_ui/material_ui.dart`, which replaces the SDK's deprecated `package:flutter/material.dart` (Flutter 3.50). |
 | Targets | **Web, Windows, Linux, Android** | No iOS and no macOS platform folder exists. |
 | Analysis | `flutter_lints`, with `strict-casts` and `strict-raw-types` enabled | Generated code — the API client and drift's output — is excluded from analysis. Nothing else is. |
 
@@ -76,7 +76,7 @@ All at the latest stable release at implementation time, per §1.1.
 | **uuid** | latest stable at implementation time | `features/sync` | Client-generated public identifiers (random, version 4) for entities created offline. |
 | **file_saver** | latest stable at implementation time | `features/account` | Saving a data export through the platform's own save mechanism, including a browser download on the web. |
 | **intl** | latest stable at implementation time | `l10n` | Message formatting and dates through generated localizations. |
-| **bifrost_ui** | pinned by commit until its 0.2.0 tag | `app`, `shared/widgets` and the screens | The design system shared with the sibling applications: the light and dark themes in Cerberus' accent, and the panel, notices, dialogs, sheets and spacing and size tokens the screens are built from. A git dependency on the owner's own repository, `artur-rios/bifrost`, taken from its GitHub mirror. It bundles the Geist and JetBrains Mono typefaces. |
+| **bifrost_ui** | pinned by its 0.3.0 tag | `app`, `shared/widgets` and the screens | The design system shared with the sibling applications: the light and dark themes in Cerberus' accent, and the panel, notices, dialogs, sheets and spacing and size tokens the screens are built from. A git dependency on the owner's own repository, `artur-rios/bifrost`, taken from its GitHub mirror. It bundles the Geist and JetBrains Mono typefaces. |
 
 ### 3.2 Code generation
 
@@ -218,7 +218,7 @@ Every technology named above appears here exactly once. This is the table to che
 | Platform | Flutter (stable channel) | latest stable at implementation time |
 | Language | Dart | ships with Flutter |
 | Design system | Material 3 (material_ui) | latest stable at implementation time |
-| Design system | Bifrost (bifrost_ui) | pinned by commit until its 0.2.0 tag |
+| Design system | Bifrost (bifrost_ui) | pinned by its 0.3.0 tag |
 | Analysis | flutter_lints | latest stable at implementation time |
 | State | flutter_riverpod | latest stable at implementation time |
 | Routing | go_router | latest stable at implementation time |
