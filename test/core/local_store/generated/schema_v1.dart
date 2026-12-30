@@ -76,7 +76,7 @@ class StoredEntities extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(public_id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (public_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -153,7 +153,7 @@ class OfflineLeases extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -199,7 +199,7 @@ class SyncCursors extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -275,7 +275,7 @@ class PendingEdits extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(operation_id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (operation_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
