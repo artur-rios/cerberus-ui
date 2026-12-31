@@ -1,8 +1,9 @@
 /// Stands in for a screen whose use case is not implemented yet.
 ///
-/// The router reserves the routes the guard sends people to — today, setup —
-/// so that a build is navigable before UC-01 exists. Each use case replaces
-/// its route's builder with the real screen.
+/// For a route the guard sends people to before the use case behind it
+/// exists, so that a build stays navigable; the use case replaces the route's
+/// builder with the real screen. No route uses it today: setup, the one that
+/// did, is UC-01's screen now.
 library;
 
 import 'package:material_ui/material_ui.dart';

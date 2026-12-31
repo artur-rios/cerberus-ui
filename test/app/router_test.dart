@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cerberus_ui/app/router.dart';
 import 'package:cerberus_ui/app/routes.dart';
 import 'package:cerberus_ui/core/network/api_failure.dart';
@@ -7,19 +9,25 @@ import 'package:cerberus_ui/core/session/session_controller.dart';
 import 'package:cerberus_ui/core/session/session_notice.dart';
 import 'package:cerberus_ui/core/session/session_state.dart';
 import 'package:cerberus_ui/core/session/vault_state.dart';
+import 'package:cerberus_ui/core/storage/secure_store.dart';
+import 'package:cerberus_ui/features/instance/data/instance_repository.dart';
+import 'package:cerberus_ui/features/instance/ui/instance_setup_screen.dart';
+import 'package:cerberus_ui/features/instance/ui/instance_starting_screen.dart';
 import 'package:cerberus_ui/features/session/data/api_session_repository.dart';
 import 'package:cerberus_ui/features/session/data/session_repository.dart';
 import 'package:cerberus_ui/features/session/ui/challenge_screen.dart';
 import 'package:cerberus_ui/features/session/ui/sign_in_screen.dart';
 import 'package:cerberus_ui/shared/widgets/not_available_screen.dart';
 import 'package:cerberus_ui/shared/widgets/not_found_screen.dart';
-import 'package:cerberus_ui/shared/widgets/pending_feature_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/auth_payloads.dart';
+import '../support/fake_instance_repository.dart';
+import '../support/fake_session_repository.dart';
 import '../support/pump_app.dart';
+import '../support/recording_stores.dart';
 import '../support/stub_http_adapter.dart';
 
 String _location(ProviderContainer container) => container
@@ -221,7 +229,88 @@ void main() {
       final container = await pumpCerberusApp(tester, instance: '');
 
       expect(_location(container), Routes.setup);
-      expect(find.byType(PendingFeatureScreen), findsOneWidget);
+      expect(find.byType(InstanceSetupScreen), findsOneWidget);
+    });
+
+    testWidgets('Given no instance yet and the build\'s address being checked '
+        'When the application starts '
+        'Then the guard holds it on the starting screen, which says the '
+        'instance is being checked, and setup is not shown (UC-01 AF-04)', (
+      tester,
+    ) async {
+      final repository = FakeInstanceRepository()
+        ..pendingReadiness = Completer();
+      final container = await pumpCerberusApp(
+        tester,
+        adopted: false,
+        start: true,
+        settle: false,
+        overrides: [instanceRepositoryProvider.overrideWithValue(repository)],
+      );
+
+      expect(_location(container), Routes.starting);
+      expect(find.byType(InstanceStartingScreen), findsOneWidget);
+      expect(find.byType(InstanceSetupScreen), findsNothing);
+      expect(find.byType(SignInScreen), findsNothing);
+
+      repository.pendingReadiness!.complete(const Success(null));
+      await tester.pumpAndSettle();
+
+      expect(_location(container), Routes.signIn);
+    });
+
+    testWidgets('Given a build-time address that failed its check at start, '
+        'and a stored session '
+        'When the retry on the setup screen finds the instance ready '
+        'Then the start goes on from where it stopped: the session is '
+        'verified against the adopted instance and the user is signed in, '
+        'not left at setup or sign-in (UC-01 AF-04, UC-05)', (tester) async {
+      final instances = FakeInstanceRepository(instanceUnreachable);
+      final sessions = FakeSessionRepository()
+        ..nextVerification = const Success(SessionVerification.protectionFound);
+      final secureStore = RecordingSecureStore()
+        ..values[SecureKey.sessionToken] = 'stored-token';
+      final container = await pumpCerberusApp(
+        tester,
+        adopted: false,
+        start: true,
+        secureStore: secureStore,
+        overrides: [
+          instanceRepositoryProvider.overrideWithValue(instances),
+          sessionRepositoryProvider.overrideWithValue(sessions),
+        ],
+      );
+      expect(_location(container), Routes.setup);
+      expect(sessions.verifications, 0);
+      instances.readiness = const Success(null);
+
+      await tester.tap(find.byKey(InstanceSetupScreen.retryButton));
+      await tester.pumpAndSettle();
+
+      expect(sessions.verifications, 1);
+      expect(container.read(sessionProvider), isA<SignedIn>());
+      expect(
+        _location(container),
+        Routes.unavailableFor(UnavailableReason.protocol),
+      );
+      expect(find.byType(InstanceSetupScreen), findsNothing);
+    });
+
+    testWidgets('Given an adopted instance and a session '
+        'When setup is requested '
+        'Then the guard admits it and the setup screen is shown '
+        '(UC-01 AF-06)', (tester) async {
+      final container = await pumpCerberusApp(tester);
+      await container
+          .read(sessionProvider.notifier)
+          .establish(token: 't', accountId: 'acct-1');
+      await tester.pumpAndSettle();
+
+      container.read(routerProvider).go(Routes.setup);
+      await tester.pumpAndSettle();
+
+      expect(_location(container), Routes.setup);
+      expect(find.byType(InstanceSetupScreen), findsOneWidget);
     });
 
     testWidgets('Given an instance and no session '

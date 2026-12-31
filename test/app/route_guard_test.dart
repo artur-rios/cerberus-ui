@@ -17,8 +17,10 @@ GuardState _state({
   StorageMode mode = StorageMode.defaultMode,
   String? deviceProfileId,
   bool startHeld = false,
+  bool instanceCheckHeld = false,
 }) => GuardState(
   instanceConfigured: configured,
+  instanceCheckHeld: instanceCheckHeld,
   session: session,
   vault: vault,
   protocolGateOpen: gateOpen,
@@ -43,6 +45,81 @@ void main() {
         'When setup is requested '
         'Then it is admitted, so the redirect cannot loop', () {
       expect(_redirect(_state(configured: false), Routes.setup), isNull);
+    });
+
+    test('Given no instance yet, and the build\'s own address being checked '
+        'When any route is requested, setup included '
+        'Then it is held on the starting screen, remembering where it was '
+        'going: the setup screen is skipped unless the check fails '
+        '(UC-01 AF-04)', () {
+      final state = _state(configured: false, instanceCheckHeld: true);
+
+      expect(_redirect(state, Routes.home), Routes.starting);
+      expect(
+        _redirect(state, Routes.setup),
+        Routes.startingFor(Uri.parse(Routes.setup)),
+      );
+      expect(
+        _redirect(state, Routes.settings),
+        Routes.startingFor(Uri.parse(Routes.settings)),
+      );
+      expect(_redirect(state, Routes.starting), isNull);
+      expect(
+        _redirect(state, Routes.startingFor(Uri.parse(Routes.settings))),
+        isNull,
+      );
+    });
+
+    test('Given the build\'s address just adopted, its check still holding '
+        'the start while what follows begins '
+        'When a route is requested '
+        'Then it is still held: no screen shows between the instance check '
+        'and the session\'s verification (UC-01 AF-04, UC-05 step 2)', () {
+      final state = _state(instanceCheckHeld: true);
+
+      expect(_redirect(state, Routes.starting), isNull);
+      expect(
+        _redirect(state, Routes.signIn),
+        Routes.startingFor(Uri.parse(Routes.signIn)),
+      );
+      expect(
+        _redirect(state, Routes.settings),
+        Routes.startingFor(Uri.parse(Routes.settings)),
+      );
+    });
+
+    test('Given the build\'s address failed its check '
+        'When the starting screen is current '
+        'Then the user is sent to setup (UC-01 AF-04, AF-02, AF-03)', () {
+      expect(
+        _redirect(_state(configured: false), Routes.starting),
+        Routes.setup,
+      );
+    });
+
+    test('Given an adopted instance and a session, the vault locked or '
+        'unlocked '
+        'When setup is requested '
+        'Then it is admitted: configuring the instance is offered whatever '
+        'the session (UC-01 AF-06, System Requirements §7)', () {
+      expect(_redirect(_state(session: _signedIn), Routes.setup), isNull);
+      expect(
+        _redirect(
+          _state(session: _signedIn, vault: _unlocked, gateOpen: true),
+          Routes.setup,
+        ),
+        isNull,
+      );
+      expect(_redirect(_state(session: _challenge), Routes.setup), isNull);
+    });
+
+    test('Given an adopted instance and a stored session being verified '
+        'When setup is requested '
+        'Then it is held like any other route (UC-05 step 2)', () {
+      expect(
+        _redirect(_state(startHeld: true), Routes.setup),
+        Routes.startingFor(Uri.parse(Routes.setup)),
+      );
     });
   });
 

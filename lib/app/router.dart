@@ -2,20 +2,24 @@
 ///
 /// Every route, however reached, passes `resolveRedirect`. The router listens
 /// to everything the guard decides by, so a change of session, lock state,
-/// device settings, instance or session restore re-evaluates the current
-/// route at once — a session ending mid-screen sends the user to sign-in
+/// device settings, instance, instance check or session restore re-evaluates
+/// the current route at once — a session ending mid-screen sends the user to sign-in
 /// without waiting for them to navigate.
 library;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/config/device_settings.dart';
 import '../core/config/instance_config.dart';
 import '../core/crypto/protocol_gate.dart';
 import '../core/session/session_controller.dart';
+import '../features/instance/state/instance_setup_controller.dart';
+import '../features/instance/ui/instance_button.dart';
+import '../features/instance/ui/instance_setup_screen.dart';
+import '../features/instance/ui/instance_starting_screen.dart';
 import '../features/preferences/ui/settings_button.dart';
 import '../features/preferences/ui/settings_screen.dart';
 import '../features/session/state/session_restore_controller.dart';
@@ -25,7 +29,6 @@ import '../features/session/ui/sign_out_button.dart';
 import '../features/session/ui/starting_screen.dart';
 import '../shared/widgets/not_available_screen.dart';
 import '../shared/widgets/not_found_screen.dart';
-import '../shared/widgets/pending_feature_screen.dart';
 import 'route_guard.dart';
 import 'routes.dart';
 
@@ -37,6 +40,7 @@ GuardState readGuardState(Ref ref) => GuardState(
   protocolGateOpen: ref.read(protocolGateProvider).isOpen,
   device: ref.read(deviceSettingsProvider),
   startHeld: ref.read(sessionRestoreProvider).holdsStart,
+  instanceCheckHeld: ref.read(instanceSetupProvider).holdsStart,
 );
 
 /// The application's router.
@@ -51,6 +55,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   reevaluateOn(deviceSettingsProvider);
   reevaluateOn(protocolGateProvider);
   reevaluateOn(sessionRestoreProvider);
+  reevaluateOn(instanceSetupProvider);
 
   final router = GoRouter(
     initialLocation: Routes.home,
@@ -59,19 +64,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         resolveRedirect(readGuardState(ref), state.uri),
     errorBuilder: (context, state) => const NotFoundScreen(),
     routes: [
-      // Replaced by UC-01.
+      // Where the instance is configured (UC-01): the first screen of an
+      // application with no instance, and reachable later to change it.
       GoRoute(
         path: Routes.setup,
-        builder: (context, state) => const PendingFeatureScreen(),
+        builder: (context, state) => const InstanceSetupScreen(),
       ),
-      // Held here while a stored session is verified (UC-05).
+      // Held here while the build's instance is checked (UC-01 AF-04) and
+      // while a stored session is verified (UC-05).
       GoRoute(
         path: Routes.starting,
-        builder: (context, state) => const StartingScreen(),
+        builder: (context, state) => const _StartingRoute(),
       ),
       GoRoute(
         path: Routes.signIn,
-        builder: (context, state) => const SignInScreen(),
+        builder: (context, state) =>
+            const SignInScreen(actions: [InstanceButton()]),
       ),
       // Reachable only while a challenge is outstanding (FR-SE-04).
       GoRoute(
@@ -93,7 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.settings,
         builder: (context, state) =>
-            const SettingsScreen(actions: [SignOutButton()]),
+            const SettingsScreen(actions: [InstanceButton(), SignOutButton()]),
       ),
     ],
   );
@@ -105,3 +113,14 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   return router;
 });
+
+/// What the starting route shows: which of the start's two waits is on.
+class _StartingRoute extends ConsumerWidget {
+  const _StartingRoute();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(instanceSetupProvider.select((state) => state.holdsStart))
+      ? const InstanceStartingScreen()
+      : const StartingScreen();
+}

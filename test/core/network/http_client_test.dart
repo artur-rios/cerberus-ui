@@ -9,6 +9,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/adopted_instance.dart';
 import '../../support/leak_recorder.dart';
 import '../../support/recording_stores.dart';
 import '../../support/stub_http_adapter.dart';
@@ -202,12 +203,18 @@ void main() {
   });
 
   group('httpClientProvider', () {
-    ProviderContainer container({required String address}) {
+    // [address] is what the build names; [adopted], whether it has been
+    // adopted, which is what makes it a destination (UC-01).
+    ProviderContainer container({
+      required String address,
+      bool adopted = true,
+    }) {
       final container = ProviderContainer(
         overrides: [
           appConfigProvider.overrideWithValue(
             AppConfig(apiBaseUrl: address, allowPlainHttp: false),
           ),
+          if (adopted && address.isNotEmpty) adoptedInstance(address),
           preferencesStoreProvider.overrideWithValue(
             RecordingPreferencesStore(),
           ),
@@ -236,6 +243,19 @@ void main() {
       );
     });
 
+    test('Given an address the build names that has not been adopted '
+        'When the client is read '
+        'Then it refuses: an address is a destination only once its '
+        'instance reported ready (UC-01 AF-04, FR-CF-03)', () {
+      expect(
+        () => container(
+          address: 'https://vault.example',
+          adopted: false,
+        ).read(httpClientProvider),
+        throwsA(anything),
+      );
+    });
+
     test('Given a session held in memory for this run '
         'When a request is made '
         'Then the token is attached as a header, exactly like a stored one '
@@ -244,12 +264,7 @@ void main() {
         ..failure = const SecureStoreUnavailableException('x');
       final c = ProviderContainer(
         overrides: [
-          appConfigProvider.overrideWithValue(
-            const AppConfig(
-              apiBaseUrl: 'https://vault.example',
-              allowPlainHttp: false,
-            ),
-          ),
+          adoptedInstance(),
           preferencesStoreProvider.overrideWithValue(
             RecordingPreferencesStore(),
           ),
@@ -278,12 +293,7 @@ void main() {
         'Then it is sent without a token rather than failing', () async {
       final c = ProviderContainer(
         overrides: [
-          appConfigProvider.overrideWithValue(
-            const AppConfig(
-              apiBaseUrl: 'https://vault.example',
-              allowPlainHttp: false,
-            ),
-          ),
+          adoptedInstance(),
           preferencesStoreProvider.overrideWithValue(
             RecordingPreferencesStore(),
           ),

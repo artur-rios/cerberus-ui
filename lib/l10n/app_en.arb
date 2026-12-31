@@ -32,6 +32,123 @@
   "@pendingFeatureBody": {
     "description": "Shown on a route the application reserves but does not implement yet."
   },
+  "setupTitle": "Instance",
+  "@setupTitle": {
+    "description": "Title of the screen where the instance address is entered (UC-01, `/setup`)."
+  },
+  "setupAction": "Instance",
+  "@setupAction": {
+    "description": "Opens the instance setup screen, to see or change the instance in use (UC-01 AF-06)."
+  },
+  "setupIntro": "Enter the address of the Cerberus instance that keeps your vault. Cerberus talks to this instance and to nothing else.",
+  "@setupIntro": {
+    "description": "Explains what the instance address is for (UC-01 step 2, FR-PV-04)."
+  },
+  "setupAddressLabel": "Instance address",
+  "@setupAddressLabel": {
+    "description": "Label of the instance address field (UC-01 step 3)."
+  },
+  "setupAddressHint": "https://cerberus.example.com",
+  "@setupAddressHint": {
+    "description": "Example shown in the empty instance address field (UC-01 step 3)."
+  },
+  "setupSubmit": "Connect",
+  "@setupSubmit": {
+    "description": "Checks the entered address and adopts it when its instance is ready (UC-01 steps 4–6)."
+  },
+  "setupChecking": "Checking the instance…",
+  "@setupChecking": {
+    "description": "Shown at start while the instance the build names is asked whether it is ready (UC-01 AF-04)."
+  },
+  "setupAddressMalformed": "Enter a full address, such as https://cerberus.example.com.",
+  "@setupAddressMalformed": {
+    "description": "Rejects, on the field, an entry that is not a well-formed URL (UC-01 AF-01)."
+  },
+  "setupAddressPlainHttp": "The address must begin with https://. Plain HTTP is not accepted.",
+  "@setupAddressPlainHttp": {
+    "description": "Rejects, on the field, a plain HTTP address in a release build (UC-01 AF-01, FR-CF-02)."
+  },
+  "setupAddressScheme": "The address must begin with https://.",
+  "@setupAddressScheme": {
+    "description": "Rejects, on the field, an address with a scheme other than HTTPS (UC-01 AF-01)."
+  },
+  "setupAddressParts": "Enter the address alone, without a user name, a query or a fragment.",
+  "@setupAddressParts": {
+    "description": "Rejects, on the field, an address carrying credentials, a query or a fragment (UC-01 AF-01)."
+  },
+  "setupUnreachableTitle": "Instance unreachable",
+  "@setupUnreachableTitle": {
+    "description": "Title of the notice for an instance that could not be reached (UC-01 AF-02)."
+  },
+  "setupUnreachableBody": "Nothing answered at this address. Check the address and your connection, then try again.",
+  "@setupUnreachableBody": {
+    "description": "Reports an instance that could not be reached; nothing was adopted (UC-01 AF-02)."
+  },
+  "setupRetry": "Try again",
+  "@setupRetry": {
+    "description": "Checks the same address again (UC-01 AF-02)."
+  },
+  "setupNotReadyTitle": "Instance unavailable",
+  "@setupNotReadyTitle": {
+    "description": "Title of the notice for an instance that answered and is not ready (UC-01 AF-03)."
+  },
+  "setupNotReadyBody": "The instance at this address is not available right now. Try again later, or check the address.",
+  "@setupNotReadyBody": {
+    "description": "Reports an instance that is not ready, naming no internal dependency; nothing was adopted (UC-01 AF-03)."
+  },
+  "setupVaultNotRemovedTitle": "Instance not changed",
+  "@setupVaultNotRemovedTitle": {
+    "description": "Title of the notice shown when the device's vault copy could not be removed, so the instance was not changed (UC-01 AF-06)."
+  },
+  "setupVaultNotRemovedBody": "The copy of your vault on this device couldn't be removed, and it belongs to the instance Cerberus is using. Cerberus keeps using that instance.",
+  "@setupVaultNotRemovedBody": {
+    "description": "Reports that the change of instance was not made because the local store could not be removed (UC-01 AF-06)."
+  },
+  "setupCurrentInstance": "Cerberus is using {address}.",
+  "@setupCurrentInstance": {
+    "description": "Names the instance in use, when the setup screen is opened later (UC-01 AF-06).",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "setupCancel": "Cancel",
+  "@setupCancel": {
+    "description": "Leaves the setup screen without changing the instance (UC-01 AF-06)."
+  },
+  "setupChangeTitle": "Change the instance?",
+  "@setupChangeTitle": {
+    "description": "Title of the question asked before a different instance is adopted (UC-01 AF-06)."
+  },
+  "setupChangeBody": "You will be signed out, and the copy of your vault kept on this device will be removed, because it belongs to the instance Cerberus is using now.",
+  "@setupChangeBody": {
+    "description": "States what adopting a different instance does on desktop and Android (UC-01 AF-06)."
+  },
+  "setupChangeBodyWeb": "You will be signed out of the instance Cerberus is using now.",
+  "@setupChangeBodyWeb": {
+    "description": "States what adopting a different instance does on the web, which keeps no vault copy (UC-01 AF-06)."
+  },
+  "setupChangeConfirm": "Change instance",
+  "@setupChangeConfirm": {
+    "description": "Confirms adopting a different instance (UC-01 AF-06)."
+  },
+  "setupChangeCancel": "Keep this instance",
+  "@setupChangeCancel": {
+    "description": "Declines adopting a different instance (UC-01 AF-06)."
+  },
+  "setupNotKeptTitle": "This address can't be saved",
+  "@setupNotKeptTitle": {
+    "description": "Title of the notice shown when the adopted address could not be written to preference storage (UC-01 step 6)."
+  },
+  "setupNotKeptBody": "Cerberus uses this instance until the app closes, but the address couldn't be saved on this device. You will be asked for it again next time.",
+  "@setupNotKeptBody": {
+    "description": "Reports that the adopted address is used for this run only (UC-01 step 6)."
+  },
+  "setupContinue": "Continue",
+  "@setupContinue": {
+    "description": "Goes on to sign-in after the notice that the address could not be saved (UC-01 step 7)."
+  },
   "signInTitle": "Sign in",
   "@signInTitle": {
     "description": "Title of the sign-in screen (UC-03)."
