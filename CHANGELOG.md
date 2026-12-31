@@ -7,7 +7,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Configuring the instance (#2, UC-01). A build that names no instance starts at a setup screen that asks for the
+  instance's address, and the address becomes the one destination of every request only after its instance answered
+  ready at its public readiness endpoint. An entry that is not a well-formed HTTPS address is refused on the field
+  before anything is sent (plain HTTP is accepted in debug builds only); an instance that does not answer is reported
+  as unreachable, with a retry; one that answers but is not ready is reported as unavailable right now, with no
+  detail of why. The adopted address is kept in preferences on desktop and Android, and in memory on the web, where
+  a reload forgets it and writes nothing to the browser. The address a build names is checked the same way at start,
+  behind the starting screen, before a stored session is verified; when it is unreachable or not ready, the setup
+  screen opens with it filled in. The instance can be changed later from the new *Instance* button on the sign-in
+  screen and in *Settings*: adopting a different instance asks first, then signs the user out and, on desktop and
+  Android, removes the copy of the vault kept on the device, which belongs to the previous instance.
+
 ### Changed
+
+- The address a build names (`CERBERUS_API_BASE_URL`) is no longer used unchecked. On desktop and Android it is
+  stored once its instance answered ready, like an address entered by hand, and from then on the stored address is
+  the one used at start, without asking again, until it is changed on the setup screen — also when a later build
+  names a different one.
 
 - Cerberus takes its look from Bifrost, the design system the platform's apps share, at every width from a phone's to
   a desktop's: its colours, in Cerberus' accent, in the light theme and the dark one, and its typeface, Geist, which

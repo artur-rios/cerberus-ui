@@ -139,6 +139,174 @@ abstract class AppLocalizations {
   /// **'This screen is not available in this version yet.'**
   String get pendingFeatureBody;
 
+  /// Title of the screen where the instance address is entered (UC-01, `/setup`).
+  ///
+  /// In en, this message translates to:
+  /// **'Instance'**
+  String get setupTitle;
+
+  /// Opens the instance setup screen, to see or change the instance in use (UC-01 AF-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Instance'**
+  String get setupAction;
+
+  /// Explains what the instance address is for (UC-01 step 2, FR-PV-04).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the address of the Cerberus instance that keeps your vault. Cerberus talks to this instance and to nothing else.'**
+  String get setupIntro;
+
+  /// Label of the instance address field (UC-01 step 3).
+  ///
+  /// In en, this message translates to:
+  /// **'Instance address'**
+  String get setupAddressLabel;
+
+  /// Example shown in the empty instance address field (UC-01 step 3).
+  ///
+  /// In en, this message translates to:
+  /// **'https://cerberus.example.com'**
+  String get setupAddressHint;
+
+  /// Checks the entered address and adopts it when its instance is ready (UC-01 steps 4–6).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get setupSubmit;
+
+  /// Shown at start while the instance the build names is asked whether it is ready (UC-01 AF-04).
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the instance…'**
+  String get setupChecking;
+
+  /// Rejects, on the field, an entry that is not a well-formed URL (UC-01 AF-01).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a full address, such as https://cerberus.example.com.'**
+  String get setupAddressMalformed;
+
+  /// Rejects, on the field, a plain HTTP address in a release build (UC-01 AF-01, FR-CF-02).
+  ///
+  /// In en, this message translates to:
+  /// **'The address must begin with https://. Plain HTTP is not accepted.'**
+  String get setupAddressPlainHttp;
+
+  /// Rejects, on the field, an address with a scheme other than HTTPS (UC-01 AF-01).
+  ///
+  /// In en, this message translates to:
+  /// **'The address must begin with https://.'**
+  String get setupAddressScheme;
+
+  /// Rejects, on the field, an address carrying credentials, a query or a fragment (UC-01 AF-01).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the address alone, without a user name, a query or a fragment.'**
+  String get setupAddressParts;
+
+  /// Title of the notice for an instance that could not be reached (UC-01 AF-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Instance unreachable'**
+  String get setupUnreachableTitle;
+
+  /// Reports an instance that could not be reached; nothing was adopted (UC-01 AF-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing answered at this address. Check the address and your connection, then try again.'**
+  String get setupUnreachableBody;
+
+  /// Checks the same address again (UC-01 AF-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get setupRetry;
+
+  /// Title of the notice for an instance that answered and is not ready (UC-01 AF-03).
+  ///
+  /// In en, this message translates to:
+  /// **'Instance unavailable'**
+  String get setupNotReadyTitle;
+
+  /// Reports an instance that is not ready, naming no internal dependency; nothing was adopted (UC-01 AF-03).
+  ///
+  /// In en, this message translates to:
+  /// **'The instance at this address is not available right now. Try again later, or check the address.'**
+  String get setupNotReadyBody;
+
+  /// Title of the notice shown when the device's vault copy could not be removed, so the instance was not changed (UC-01 AF-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Instance not changed'**
+  String get setupVaultNotRemovedTitle;
+
+  /// Reports that the change of instance was not made because the local store could not be removed (UC-01 AF-06).
+  ///
+  /// In en, this message translates to:
+  /// **'The copy of your vault on this device couldn\'t be removed, and it belongs to the instance Cerberus is using. Cerberus keeps using that instance.'**
+  String get setupVaultNotRemovedBody;
+
+  /// Names the instance in use, when the setup screen is opened later (UC-01 AF-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Cerberus is using {address}.'**
+  String setupCurrentInstance(String address);
+
+  /// Leaves the setup screen without changing the instance (UC-01 AF-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get setupCancel;
+
+  /// Title of the question asked before a different instance is adopted (UC-01 AF-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Change the instance?'**
+  String get setupChangeTitle;
+
+  /// States what adopting a different instance does on desktop and Android (UC-01 AF-06).
+  ///
+  /// In en, this message translates to:
+  /// **'You will be signed out, and the copy of your vault kept on this device will be removed, because it belongs to the instance Cerberus is using now.'**
+  String get setupChangeBody;
+
+  /// States what adopting a different instance does on the web, which keeps no vault copy (UC-01 AF-06).
+  ///
+  /// In en, this message translates to:
+  /// **'You will be signed out of the instance Cerberus is using now.'**
+  String get setupChangeBodyWeb;
+
+  /// Confirms adopting a different instance (UC-01 AF-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Change instance'**
+  String get setupChangeConfirm;
+
+  /// Declines adopting a different instance (UC-01 AF-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this instance'**
+  String get setupChangeCancel;
+
+  /// Title of the notice shown when the adopted address could not be written to preference storage (UC-01 step 6).
+  ///
+  /// In en, this message translates to:
+  /// **'This address can\'t be saved'**
+  String get setupNotKeptTitle;
+
+  /// Reports that the adopted address is used for this run only (UC-01 step 6).
+  ///
+  /// In en, this message translates to:
+  /// **'Cerberus uses this instance until the app closes, but the address couldn\'t be saved on this device. You will be asked for it again next time.'**
+  String get setupNotKeptBody;
+
+  /// Goes on to sign-in after the notice that the address could not be saved (UC-01 step 7).
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get setupContinue;
+
   /// Title of the sign-in screen (UC-03).
   ///
   /// In en, this message translates to:

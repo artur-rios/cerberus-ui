@@ -13,8 +13,9 @@ device, and decrypts only what the user is looking at.
 [![Milestones](https://img.shields.io/github/milestones/all/artur-rios/cerberus-ui?style=flat-square&label=milestones)](https://github.com/artur-rios/cerberus-ui/milestones)
 [![Project board](https://img.shields.io/badge/project-Cerberus%20UI-8250df?style=flat-square)](https://github.com/users/artur-rios/projects/16)
 
-> **Status:** the foundation, sign-in with its second-factor challenge, restoring a session at
-> start, signing out, the route guard and preferences are in place; the other use cases are next.
+> **Status:** the foundation, configuring the instance, sign-in with its second-factor challenge,
+> restoring a session at start, signing out, the route guard and preferences are in place; the
+> other use cases are next.
 > Most of them wait on the Cerberus API, and everything that encrypts waits on its protocol review:
 > see [Dependencies on the Cerberus API](#dependencies-on-the-cerberus-api). The
 > [project board](https://github.com/users/artur-rios/projects/16) is the live view.
@@ -98,7 +99,9 @@ flutter run -d linux --dart-define=CERBERUS_API_BASE_URL=http://localhost:5000
 ```
 
 Replace `-d linux` with `windows`, `chrome` or your Android device. A run with no
-`CERBERUS_API_BASE_URL` starts at the setup screen. Plain HTTP is accepted in debug builds only.
+`CERBERUS_API_BASE_URL` starts at the setup screen, which asks for the instance's address; with
+one, the instance is asked whether it is ready first, and the setup screen opens only when it is
+not. Plain HTTP is accepted in debug builds only.
 Building for Linux needs the GTK and libsecret development packages, as in
 [`ci/release-build.sh`](ci/release-build.sh).
 
@@ -176,7 +179,7 @@ protocol is what produces and checks the interoperability vectors it requires.
 
 | Issue | Status | Work | Spec |
 |---|---|---|---|
-| [#2](https://github.com/artur-rios/cerberus-ui/issues/2) | ⬜ | UC-01 — Configure the instance | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md#uc-01-configure-the-instance) |
+| [#2](https://github.com/artur-rios/cerberus-ui/issues/2) | ✅ | UC-01 — Configure the instance | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md#uc-01-configure-the-instance) |
 | [#3](https://github.com/artur-rios/cerberus-ui/issues/3) | ⬜ | UC-02 — Register an account | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md#uc-02-register-an-account) |
 | [#4](https://github.com/artur-rios/cerberus-ui/issues/4) | ✅ | UC-03 — Sign in | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md#uc-03-sign-in) |
 | [#5](https://github.com/artur-rios/cerberus-ui/issues/5) | ✅ | UC-04 — Complete a second-factor challenge | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md#uc-04-complete-a-second-factor-challenge) |

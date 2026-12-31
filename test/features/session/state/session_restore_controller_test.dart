@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cerberus_ui/core/config/app_config.dart';
 import 'package:cerberus_ui/core/network/http_client.dart';
 import 'package:cerberus_ui/core/result/result.dart';
 import 'package:cerberus_ui/core/session/session_controller.dart';
@@ -14,6 +13,7 @@ import 'package:cerberus_ui/features/session/state/session_restore_controller.da
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/adopted_instance.dart';
 import '../../../support/fake_session_repository.dart';
 import '../../../support/leak_recorder.dart';
 import '../../../support/vault_payloads.dart';
@@ -33,9 +33,7 @@ ProviderContainer _container(
   if (token != null) leaks.secureStore.values[SecureKey.sessionToken] = token;
   final container = ProviderContainer(
     overrides: [
-      appConfigProvider.overrideWithValue(
-        AppConfig(apiBaseUrl: instance, allowPlainHttp: false),
-      ),
+      if (instance.isNotEmpty) adoptedInstance(instance),
       secureStoreProvider.overrideWithValue(leaks.secureStore),
       preferencesStoreProvider.overrideWithValue(leaks.preferences),
       if (repository != null)

@@ -38,6 +38,102 @@ class AppLocalizationsEn extends AppLocalizations {
       'This screen is not available in this version yet.';
 
   @override
+  String get setupTitle => 'Instance';
+
+  @override
+  String get setupAction => 'Instance';
+
+  @override
+  String get setupIntro =>
+      'Enter the address of the Cerberus instance that keeps your vault. Cerberus talks to this instance and to nothing else.';
+
+  @override
+  String get setupAddressLabel => 'Instance address';
+
+  @override
+  String get setupAddressHint => 'https://cerberus.example.com';
+
+  @override
+  String get setupSubmit => 'Connect';
+
+  @override
+  String get setupChecking => 'Checking the instance…';
+
+  @override
+  String get setupAddressMalformed =>
+      'Enter a full address, such as https://cerberus.example.com.';
+
+  @override
+  String get setupAddressPlainHttp =>
+      'The address must begin with https://. Plain HTTP is not accepted.';
+
+  @override
+  String get setupAddressScheme => 'The address must begin with https://.';
+
+  @override
+  String get setupAddressParts =>
+      'Enter the address alone, without a user name, a query or a fragment.';
+
+  @override
+  String get setupUnreachableTitle => 'Instance unreachable';
+
+  @override
+  String get setupUnreachableBody =>
+      'Nothing answered at this address. Check the address and your connection, then try again.';
+
+  @override
+  String get setupRetry => 'Try again';
+
+  @override
+  String get setupNotReadyTitle => 'Instance unavailable';
+
+  @override
+  String get setupNotReadyBody =>
+      'The instance at this address is not available right now. Try again later, or check the address.';
+
+  @override
+  String get setupVaultNotRemovedTitle => 'Instance not changed';
+
+  @override
+  String get setupVaultNotRemovedBody =>
+      'The copy of your vault on this device couldn\'t be removed, and it belongs to the instance Cerberus is using. Cerberus keeps using that instance.';
+
+  @override
+  String setupCurrentInstance(String address) {
+    return 'Cerberus is using $address.';
+  }
+
+  @override
+  String get setupCancel => 'Cancel';
+
+  @override
+  String get setupChangeTitle => 'Change the instance?';
+
+  @override
+  String get setupChangeBody =>
+      'You will be signed out, and the copy of your vault kept on this device will be removed, because it belongs to the instance Cerberus is using now.';
+
+  @override
+  String get setupChangeBodyWeb =>
+      'You will be signed out of the instance Cerberus is using now.';
+
+  @override
+  String get setupChangeConfirm => 'Change instance';
+
+  @override
+  String get setupChangeCancel => 'Keep this instance';
+
+  @override
+  String get setupNotKeptTitle => 'This address can\'t be saved';
+
+  @override
+  String get setupNotKeptBody =>
+      'Cerberus uses this instance until the app closes, but the address couldn\'t be saved on this device. You will be asked for it again next time.';
+
+  @override
+  String get setupContinue => 'Continue';
+
+  @override
   String get signInTitle => 'Sign in';
 
   @override

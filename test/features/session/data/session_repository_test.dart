@@ -1,4 +1,3 @@
-import 'package:cerberus_ui/core/config/app_config.dart';
 import 'package:cerberus_ui/core/storage/preferences_store.dart';
 import 'package:cerberus_ui/core/storage/secure_store.dart';
 import 'package:cerberus_ui/features/session/data/api_session_repository.dart';
@@ -6,6 +5,7 @@ import 'package:cerberus_ui/features/session/data/session_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/adopted_instance.dart';
 import '../../../support/recording_stores.dart';
 
 void main() {
@@ -43,12 +43,7 @@ void main() {
         'Then it is the API-backed one (FR-DA-01)', () {
       final container = ProviderContainer(
         overrides: [
-          appConfigProvider.overrideWithValue(
-            const AppConfig(
-              apiBaseUrl: 'https://vault.example',
-              allowPlainHttp: false,
-            ),
-          ),
+          adoptedInstance(),
           secureStoreProvider.overrideWithValue(RecordingSecureStore()),
           preferencesStoreProvider.overrideWithValue(
             RecordingPreferencesStore(),

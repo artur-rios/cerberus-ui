@@ -24,7 +24,11 @@ import 'session_not_kept_notice.dart';
 
 /// Signs the user in with an email and a password.
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key});
+  const SignInScreen({this.actions = const [], super.key});
+
+  /// What the page offers beside its title: the way to the instance setup
+  /// (UC-01 AF-06), which the router supplies.
+  final List<Widget> actions;
 
   static const emailField = Key('sign-in.email');
   static const passwordField = Key('sign-in.password');
@@ -121,7 +125,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final notices = ref.watch(sessionNoticeProvider);
 
     return Scaffold(
-      appBar: pageFrameBar(context, title: Text(l10n.signInTitle)),
+      appBar: pageFrameBar(
+        context,
+        title: Text(l10n.signInTitle),
+        actions: widget.actions,
+      ),
       body: PageFrame(
         child: AutofillGroup(
           child: Column(

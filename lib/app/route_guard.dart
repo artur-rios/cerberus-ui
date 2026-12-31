@@ -33,10 +33,16 @@ class GuardState {
     required this.protocolGateOpen,
     required this.device,
     this.startHeld = false,
+    this.instanceCheckHeld = false,
   });
 
   /// Whether an instance address has been adopted (UC-01).
   final bool instanceConfigured;
+
+  /// Whether the address the build names is being checked at start, so that
+  /// no route may be shown yet — the setup screen included, which that check
+  /// skips unless it fails (UC-01 AF-04).
+  final bool instanceCheckHeld;
 
   final SessionState session;
   final VaultState vault;
@@ -52,6 +58,15 @@ class GuardState {
 /// location to redirect to.
 String? resolveRedirect(GuardState state, Uri location) {
   final path = location.path.isEmpty ? Routes.home : location.path;
+
+  // The address the build names is being checked: nothing is shown until it
+  // has answered, and where the user was going is remembered for afterwards,
+  // as below. Setup is skipped unless the check fails (UC-01 AF-04). The
+  // check holds until whatever follows it has begun, so that no screen shows
+  // between the two.
+  if (state.instanceCheckHeld) {
+    return path == Routes.starting ? null : Routes.startingFor(location);
+  }
 
   // Nothing works without somewhere to send requests, so setup precedes even
   // sign-in.
@@ -110,6 +125,10 @@ String? _signedIn(
   RouteAccess access,
   String? remembered,
 ) {
+  // Configuring the instance is offered whatever the session (System
+  // Requirements §7); adopting a different one is what ends it (UC-01 AF-06).
+  if (path == Routes.setup) return null;
+
   // A session has no business on sign-in or the challenge: it goes on to the
   // route it asked for before signing in, or home.
   if (access == RouteAccess.anonymous || access == RouteAccess.challenge) {
