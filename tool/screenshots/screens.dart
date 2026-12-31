@@ -178,13 +178,12 @@ Future<ProviderContainer> _challenged(
 
 /// The screens, each at three widths and in both themes.
 final List<Screen> screens = <Screen>[
-  // No instance: every address leads to setup, which is still the
-  // pending-feature page.
+  // No instance: every address leads to setup, which asks for one (UC-01).
   Screen(
     'setup',
     open: (tester, preferences) =>
         pumpCerberusApp(tester, instance: '', preferences: preferences),
-    expects: const ['This screen is not available in this version yet.'],
+    expects: const ['Instance address', 'Connect'],
   ),
   // A stored session being verified: the answer is held back.
   Screen(
